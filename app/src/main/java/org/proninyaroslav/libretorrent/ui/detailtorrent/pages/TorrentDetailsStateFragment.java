@@ -66,13 +66,8 @@ public class TorrentDetailsStateFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = DataBindingUtil.inflate(inflater, R.layout.fragment_torrent_details_state, container, false);
 
-        if (Utils.isLargeScreenDevice(activity)) {
-            Utils.applyWindowInsets(binding.nestedScrollView,
-                    WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        } else {
-            Utils.applyWindowInsets(binding.nestedScrollView,
-                    WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        }
+        Utils.applyWindowInsets(binding.nestedScrollView,
+                WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
 
         return binding.getRoot();
     }

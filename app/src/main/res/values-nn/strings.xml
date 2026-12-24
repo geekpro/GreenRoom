@@ -150,8 +150,6 @@
     <string name="pref_feed_start_torrents_title">Start torrent-ar automatisk</string>
     <string name="pref_streaming_enable_title">Strøyming</string>
     <string name="pref_streaming_port">Port</string>
-    <string name="about_title">Om</string>
-    <string name="about_changelog">Endringslogg</string>
     <string name="cancel">Avbryt</string>
     <string name="elapsed_time_format_mm_ss">%1$d m. %2$d s</string>
     <string name="error">Feil</string>

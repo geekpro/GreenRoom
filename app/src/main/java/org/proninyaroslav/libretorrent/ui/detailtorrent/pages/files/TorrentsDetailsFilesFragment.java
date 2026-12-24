@@ -24,21 +24,15 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.view.ActionMode;
 import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -56,8 +50,6 @@ import com.google.android.material.snackbar.Snackbar;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.filetree.BencodeFileTree;
 import org.proninyaroslav.libretorrent.core.model.filetree.FilePriority;
-import org.proninyaroslav.libretorrent.core.sorting.BaseSorting;
-import org.proninyaroslav.libretorrent.core.sorting.FileTreeSorting;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsFilesBinding;
@@ -67,14 +59,12 @@ import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsViewModel;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
-import io.reactivex.rxjava3.subjects.PublishSubject;
 
 /*
  * The fragment for list files of torrent. Part of TorrentDetailsFragment.
@@ -87,19 +77,16 @@ public class TorrentsDetailsFilesFragment extends Fragment
     private static final String TAG_LIST_FILES_STATE = "list_files_state";
     private static final String SELECTION_TRACKER_ID = "selection_tracker_0";
     private static final String KEY_CHANGE_PRIORITY_DIALOG_REQUEST = TAG + "_change_priority_dialog";
-    private static final long SEARCH_DEBOUNCE_MS = 200;
 
     private AppCompatActivity activity;
     private FragmentTorrentDetailsFilesBinding binding;
     private TorrentDetailsViewModel viewModel;
     private LinearLayoutManager layoutManager;
     private SelectionTracker<TorrentContentFileItem> selectionTracker;
-    private ActionMode actionMode;
     private TorrentContentFilesAdapter adapter;
     /* Save state scrolling */
     private Parcelable listFilesState;
     private final CompositeDisposable disposables = new CompositeDisposable();
-    private final PublishSubject<String> searchQueryChanges = PublishSubject.create();
 
     public static TorrentsDetailsFilesFragment newInstance() {
         var fragment = new TorrentsDetailsFilesFragment();
@@ -134,13 +121,8 @@ public class TorrentsDetailsFilesFragment extends Fragment
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = DataBindingUtil.inflate(inflater, R.layout.fragment_torrent_details_files, container, false);
 
-        if (Utils.isLargeScreenDevice(activity)) {
-            Utils.applyWindowInsets(binding.fileList,
-                    WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        } else {
-            Utils.applyWindowInsets(binding.fileList,
-                    WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        }
+        Utils.applyWindowInsets(binding.fileList,
+                WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
 
         return binding.getRoot();
     }
@@ -151,15 +133,6 @@ public class TorrentsDetailsFilesFragment extends Fragment
 
         if (context instanceof AppCompatActivity a) {
             activity = a;
-        }
-    }
-
-    @Override
-    public void onDetach() {
-        super.onDetach();
-
-        if (actionMode != null) {
-            actionMode.finish();
         }
     }
 
@@ -175,14 +148,6 @@ public class TorrentsDetailsFilesFragment extends Fragment
         super.onStart();
 
         subscribeAdapter();
-        subscribeSearch();
-    }
-
-    private void subscribeSearch() {
-        disposables.add(searchQueryChanges
-                .debounce(SEARCH_DEBOUNCE_MS, TimeUnit.MILLISECONDS)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(viewModel::setSearchQuery));
     }
 
     private void subscribeAdapter() {
@@ -257,34 +222,13 @@ public class TorrentsDetailsFilesFragment extends Fragment
             @Override
             public void onSelectionChanged() {
                 super.onSelectionChanged();
-
-                if (selectionTracker.hasSelection() && actionMode == null) {
-                    actionMode = activity.startSupportActionMode(actionModeCallback);
-                    setActionModeTitle(selectionTracker.getSelection().size());
-
-                } else if (!selectionTracker.hasSelection()) {
-                    if (actionMode != null) {
-                        actionMode.finish();
-                    }
-                    actionMode = null;
-
-                } else {
-                    setActionModeTitle(selectionTracker.getSelection().size());
-
-                    /* Show/hide menu items after change selected files */
-                    int size = selectionTracker.getSelection().size();
-                    if (size == 1 || size == 2) {
-                        actionMode.invalidate();
-                    }
-                }
+                updateSelectionRow();
             }
 
             @Override
             public void onSelectionRestored() {
                 super.onSelectionRestored();
-
-                actionMode = activity.startSupportActionMode(actionModeCallback);
-                setActionModeTitle(selectionTracker.getSelection().size());
+                updateSelectionRow();
             }
         });
 
@@ -293,76 +237,7 @@ public class TorrentsDetailsFilesFragment extends Fragment
         }
         adapter.setSelectionTracker(selectionTracker);
 
-        initSearchAndSort();
-    }
-
-    private void initSearchAndSort() {
-        var query = viewModel.getSearchQuery();
-        if (!query.isEmpty()) {
-            binding.searchEditText.setText(query);
-            setSearchExpanded(true);
-        }
-        binding.searchToggleButton.setOnClickListener((v) ->
-                setSearchExpanded(binding.searchInputLayout.getVisibility() != View.VISIBLE));
-        binding.filterToggleButton.setOnClickListener((v) ->
-                binding.sortRow.setVisibility(binding.sortRow.getVisibility() == View.VISIBLE
-                        ? View.GONE : View.VISIBLE));
-        binding.searchInputLayout.setStartIconOnClickListener((v) -> {
-            binding.searchEditText.setText("");
-            setSearchExpanded(false);
-        });
-        binding.searchEditText.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                searchQueryChanges.onNext(s.toString());
-            }
-        });
-
-        switch (viewModel.getSortColumn()) {
-            case name -> binding.sortByName.setChecked(true);
-            case size -> binding.sortBySize.setChecked(true);
-        }
-        switch (viewModel.getSortDirection()) {
-            case ASC -> binding.sortDirectionToggleButton.check(R.id.sort_asc_button);
-            case DESC -> binding.sortDirectionToggleButton.check(R.id.sort_desc_button);
-        }
-
-        binding.sortAscButton.setOnClickListener((v) ->
-                viewModel.setSort(viewModel.getSortColumn(), BaseSorting.Direction.ASC));
-        binding.sortDescButton.setOnClickListener((v) ->
-                viewModel.setSort(viewModel.getSortColumn(), BaseSorting.Direction.DESC));
-
-        binding.sortChipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            var column = checkedIds.contains(R.id.sort_by_size)
-                    ? FileTreeSorting.SortingColumns.size
-                    : FileTreeSorting.SortingColumns.name;
-            viewModel.setSort(column, viewModel.getSortDirection());
-        });
-    }
-
-    private void setSearchExpanded(boolean expanded) {
-        var imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-
-        if (expanded) {
-            binding.searchInputLayout.setVisibility(View.VISIBLE);
-            binding.searchEditText.requestFocus();
-            if (imm != null) {
-                imm.showSoftInput(binding.searchEditText, InputMethodManager.SHOW_IMPLICIT);
-            }
-        } else {
-            binding.searchInputLayout.setVisibility(View.GONE);
-            if (imm != null) {
-                imm.hideSoftInputFromWindow(binding.searchEditText.getWindowToken(), 0);
-            }
-        }
+        initSelectionRow();
     }
 
     private void updateFileSize() {
@@ -433,56 +308,18 @@ public class TorrentsDetailsFilesFragment extends Fragment
         updateFileSize();
     }
 
-    private void setActionModeTitle(int itemCount) {
-        actionMode.setTitle(String.valueOf(itemCount));
+    private void initSelectionRow() {
+        binding.selection.selectionPriority.setVisibility(View.VISIBLE);
+        binding.selection.selectionPriority.setOnClickListener((v) -> showPriorityDialog());
+        binding.selection.selectionClose.setOnClickListener((v) -> selectionTracker.clearSelection());
+        updateSelectionRow();
     }
 
-    private final ActionMode.Callback actionModeCallback = new ActionMode.Callback() {
-        @Override
-        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-            MenuItem shareStreamUrl = menu.findItem(R.id.share_stream_url_menu);
-            shareStreamUrl.setVisible(false);
-
-            Selection<TorrentContentFileItem> selection = selectionTracker.getSelection();
-            if (selection.size() != 1) {
-                return true;
-            }
-            Iterator<TorrentContentFileItem> it = selection.iterator();
-            if (it.hasNext() && !it.next().isFile) {
-                return true;
-            }
-
-            shareStreamUrl.setVisible(true);
-
-            return true;
-        }
-
-        @Override
-        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-            mode.getMenuInflater().inflate(R.menu.torrent_details_files_action_mode, menu);
-            Utils.showActionModeStatusBar(activity, true);
-
-            return true;
-        }
-
-        @Override
-        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-            int itemId = item.getItemId();
-            if (itemId == R.id.change_priority_menu) {
-                showPriorityDialog();
-            } else if (itemId == R.id.share_stream_url_menu) {
-                shareStreamUrl();
-                mode.finish();
-            }
-            return true;
-        }
-
-        @Override
-        public void onDestroyActionMode(ActionMode mode) {
-            selectionTracker.clearSelection();
-            Utils.showActionModeStatusBar(activity, false);
-        }
-    };
+    private void updateSelectionRow() {
+        int count = selectionTracker.getSelection().size();
+        binding.selection.getRoot().setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+        binding.selection.selectionCount.setText(getString(R.string.items_selected, count));
+    }
 
     private void showPriorityDialog() {
         if (!isAdded()) {
@@ -523,9 +360,7 @@ public class TorrentsDetailsFilesFragment extends Fragment
                     }
                 }));
 
-        if (actionMode != null) {
-            actionMode.finish();
-        }
+        selectionTracker.clearSelection();
     }
 
     private List<String> namesOf(List<TorrentContentFileItem> items) {
@@ -534,24 +369,6 @@ public class TorrentsDetailsFilesFragment extends Fragment
 
     private List<Integer> indexesOf(List<TorrentContentFileItem> items) {
         return items.stream().map((item) -> item.index).toList();
-    }
-
-    private void shareStreamUrl() {
-        MutableSelection<TorrentContentFileItem> selections = new MutableSelection<>();
-        selectionTracker.copySelection(selections);
-
-        Iterator<TorrentContentFileItem> it = selections.iterator();
-        if (!it.hasNext()) {
-            return;
-        }
-        int fileIndex = it.next().index;
-
-        Intent sharingIntent = new Intent(Intent.ACTION_SEND);
-        sharingIntent.setType("text/plain");
-        sharingIntent.putExtra(Intent.EXTRA_SUBJECT, "url");
-        sharingIntent.putExtra(Intent.EXTRA_TEXT, viewModel.getStreamUrl(fileIndex));
-
-        startActivity(Intent.createChooser(sharingIntent, getString(R.string.share_via)));
     }
 
     private void openFile(TorrentContentFileItem item) {
@@ -582,7 +399,7 @@ public class TorrentsDetailsFilesFragment extends Fragment
                 activity,
                 binding.coordinatorLayout,
                 getString(R.string.unable_to_open_file),
-                Snackbar.LENGTH_SHORT
+                Utils.MESSAGE_TIME
         ).show();
     }
 }

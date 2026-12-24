@@ -425,11 +425,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Автозапуск</string>
     <string name="pref_autostart_summary">Запускать приложение после включения устройства.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Только безлимитные соединения</string>
-    <string name="pref_umnetered_connections_only_summary">Загрузка только через безлимитные соединения (например, Wi-Fi или Ethernet).</string>
-    <string name="pref_enable_roaming_title">Включить роуминг</string>
-    <string name="pref_enable_roaming_summary">Скачивать только если устройство не в роуминге.</string>
     <string name="pref_power_management_category">Управление питанием</string>
     <string name="pref_keep_alive_title">Работать в фоне</string>
     <string name="pref_keep_alive_summary">Если включено, приложение остаётся работать в фоновом режиме. (Завершение после окончания загрузок по-прежнему выполняется.)</string>
@@ -514,10 +509,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 часов</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 часов</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 день</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Только на безлимитных соединениях</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Загрузка только через безлимитные соединения (например, Wi-Fi или Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Включить роуминг</string>
     <string name="pref_feed_keep_items_time_title">Хранить статьи</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 день</string>
@@ -540,9 +531,6 @@
     <string name="pref_streaming_port">Порт</string>
     <string name="pref_streaming_error">Выбранный порт или имя хоста занято или некорректно. Пожалуйста, исправьте это.</string>
     <!-- About dialog -->
-    <string name="about_title">О LibreTorrent</string>
-    <string name="about_description">Получить больше информации, а также помочь проекту: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent — свободный торрент-клиент для Android 4+, основанный на библиотеке libtorrent (Java обёртка &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt; LibreTorrent является свободным программным обеспечением, выпущенным в соответствии с условиями лицензии &lt;a href=http://www.gnu.org/copyleft/gpl.html&gt;GNU General Public License v3 (GPLv3)&lt;/a&gt;</string>
-    <string name="about_changelog">Изменения</string>
     <string name="pref_watch_dir_delete_file_title">Удалить .torrent файл после добавления</string>
     <string name="pref_default_trackers_list_summary">Список трекеров, которые используются в следующих случаях:
 \n1. При добавлении торрента, список по умолчанию автоматически добавляется в список торрента.

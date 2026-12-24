@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="tag_no_tags_item" type="id" />
+    <item name="status" type="id" />
+    <item name="status_state" type="id" />
+    <item name="status_numbers" type="id" />
+    <item name="speeds" type="id" />
 </resources>

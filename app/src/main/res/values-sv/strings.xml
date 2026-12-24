@@ -281,11 +281,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Starta automatiskt</string>
     <string name="pref_autostart_summary">Kör appen när enheten startas.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Endast obestämda anslutningar</string>
-    <string name="pref_umnetered_connections_only_summary">Använd endast anslutningar utan avgift (exempelvis för Wi-Fi eller Ethernet).</string>
-    <string name="pref_enable_roaming_title">Roaming</string>
-    <string name="pref_enable_roaming_summary">Hämta endast om enheten inte använder roaming.</string>
     <string name="pref_keep_alive_summary">Låter appen köras i bakgrunden. (Respekterar fortfarande att appen stängs när alla hämtningar är färdiga.)</string>
     <string name="pref_shutdown_downloads_complete_title">Stäng efter att alla hämtningar har avslutats</string>
     <string name="pref_shutdown_downloads_complete_summary">Avslutar appen när allting är hämtat.</string>
@@ -347,10 +342,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 timmar</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 timmar</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 dag</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Endast på obestämda anslutningar</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Uppdatera endast på anslutningar utan en kvot (exempelvis Wi-Fi eller Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Roaming</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 dag</string>
     <string name="pref_feed_keep_items_time_entries_1">2 dagar</string>
@@ -371,8 +362,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">Välj en port eller ett värdnamn för strömningar som inte är upptagna eller felaktiga.</string>
     <!-- About dialog -->
-    <string name="about_title">Om</string>
-    <string name="about_description">Mer info och hur man hjälper projektet: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt; https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent är en upphovsrättsbefriad fri (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) torrentklient för Android 4+, baserad på libtorrent (Java-wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) bibl.&lt;br&gt;&lt;br&gt;</string>
     <string name="torrent_moving_title">Flyttar torrent…</string>
     <string name="torrent_finished_notify">Torrent färdig</string>
     <string name="session_error_title">Sessionsfel</string>
@@ -396,7 +385,6 @@
     <string name="session_stats_listen_port">Lyssningsport: %1$s</string>
     <string name="session_stats_dht_nodes">DHT-jämlikar: %1$d</string>
     <string name="about">Om</string>
-    <string name="about_changelog">Ändringslogg</string>
     <string name="pref_feed_remove_duplicates_title">Ingen duplicering</string>
     <string name="pref_feed_keep_items_time_title">Behåll artiklar</string>
     <string name="pref_custom_battery_control_value_title">Procent av batterikontroll</string>

@@ -20,6 +20,7 @@
 package org.proninyaroslav.libretorrent.ui.detailtorrent.pages.peers;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -122,31 +123,29 @@ public class PeerListAdapter extends ListAdapter<PeerItem, PeerListAdapter.ViewH
                 return listener.onItemLongClick(item);
             });
 
-            binding.ip.setText(item.ip);
-            binding.progress.setProgress(item.progress);
-            binding.port.setText(context.getString(R.string.peer_port, item.port));
-            binding.relevance.setText(context.getString(R.string.peer_relevance, item.relevance));
+            /* The engine gives the whole address, e.g. tcp://1.2.3.4:5678 */
+            int scheme = item.ip.indexOf("://");
+            binding.address.setText(scheme < 0 ? item.ip : item.ip.substring(scheme + 3));
+            binding.speeds.setText(context.getString(R.string.peer_speeds,
+                    Formatter.formatShortFileSize(context, item.downSpeed),
+                    Formatter.formatShortFileSize(context, item.upSpeed)));
 
-            String connectionType = switch (item.connectionType) {
-                case PeerInfo.ConnectionType.BITTORRENT ->
-                        context.getString(R.string.peer_connection_type_bittorrent);
-                case PeerInfo.ConnectionType.WEB ->
-                        context.getString(R.string.peer_connection_type_web);
-                case PeerInfo.ConnectionType.UTP ->
-                        context.getString(R.string.peer_connection_type_utp);
-                default -> "";
+            binding.security.setText(switch (item.security) {
+                case PeerInfo.Security.ENCRYPTED -> R.string.peer_encrypted;
+                case PeerInfo.Security.NOT_ENCRYPTED -> R.string.peer_not_encrypted;
+                default -> R.string.peer_connecting;
+            });
+
+            String connection = switch (item.connectionType) {
+                case PeerInfo.ConnectionType.WEB -> context.getString(R.string.peer_connection_type_web);
+                case PeerInfo.ConnectionType.UTP -> context.getString(R.string.peer_connection_type_utp);
+                default -> context.getString(R.string.peer_connection_type_bittorrent);
             };
-            binding.connectionType.setText(context.getString(R.string.peer_connection_type, connectionType));
-
-            String downSpeed = Formatter.formatFileSize(context, item.downSpeed);
-            String upSpeed = Formatter.formatFileSize(context, item.upSpeed);
-            binding.upDownSpeed.setText(context.getString(R.string.download_upload_speed_template, downSpeed, upSpeed));
-
-            binding.client.setText(context.getString(R.string.peer_client, item.client));
-
-            String upload = Formatter.formatFileSize(context, item.totalUpload);
-            String download = Formatter.formatFileSize(context, item.totalDownload);
-            binding.totalDownloadUpload.setText(context.getString(R.string.peer_total_download_upload, download, upload));
+            binding.info.setText(context.getString(R.string.peer_info,
+                    item.progress,
+                    TextUtils.isEmpty(item.client) ? connection : connection + ", " + item.client,
+                    Formatter.formatShortFileSize(context, item.totalDownload),
+                    Formatter.formatShortFileSize(context, item.totalUpload)));
         }
     }
 }

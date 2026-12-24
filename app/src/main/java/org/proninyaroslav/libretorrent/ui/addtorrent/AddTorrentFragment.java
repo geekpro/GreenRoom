@@ -283,7 +283,7 @@ public class AddTorrentFragment extends Fragment {
             }
         } catch (Exception e) {
             if (e instanceof TorrentAlreadyExistsException) {
-                Toast.makeText(activity, R.string.torrent_exist, Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, R.string.torrent_exist, Toast.LENGTH_LONG).show();
                 activity.getOnBackPressedDispatcher().onBackPressed();
             } else {
                 handleAddException(e);
@@ -325,7 +325,7 @@ public class AddTorrentFragment extends Fragment {
                     activity,
                     binding.coordinatorLayout,
                     message,
-                    indefinite ? Snackbar.LENGTH_INDEFINITE : Snackbar.LENGTH_LONG
+                    indefinite ? Snackbar.LENGTH_INDEFINITE : Utils.MESSAGE_TIME
             ).show();
         } else {
             var action = AddTorrentFragmentDirections.actionErrorReportDialog(message);

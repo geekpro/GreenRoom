@@ -35,7 +35,6 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Typeface;
-import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.BatteryManager;
@@ -66,8 +65,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.divider.MaterialDividerItemDecoration;
 import com.google.android.material.motion.MotionUtils;
 
-import org.acra.ACRA;
-import org.acra.ReportField;
 import org.apache.commons.io.IOUtils;
 import org.libtorrent4j.FileStorage;
 import org.proninyaroslav.libretorrent.R;
@@ -86,11 +83,6 @@ import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
 import org.proninyaroslav.libretorrent.core.system.SafFileSystem;
 import org.proninyaroslav.libretorrent.core.system.SystemFacade;
 import org.proninyaroslav.libretorrent.core.system.SystemFacadeHelper;
-import org.proninyaroslav.libretorrent.receiver.BootReceiver;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerDateAddedFilter;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerSort;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerSortDirection;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerStatusFilter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -122,6 +114,9 @@ import javax.net.ssl.X509TrustManager;
  */
 
 public class Utils {
+    /* How long messages at the bottom of the screen stay, in ms */
+    public static final int MESSAGE_TIME = 4000;
+
     private static final String TAG = Utils.class.getSimpleName();
 
     public static final String INFINITY_SYMBOL = "∞";
@@ -155,63 +150,15 @@ public class Utils {
         return files;
     }
 
+    /*
+     * Any kind of connection will do: Wi-Fi, hotspot, cellular, metered or not
+     */
+
     public static boolean checkConnectivity(@NonNull Context context) {
         SystemFacade systemFacade = SystemFacadeHelper.getSystemFacade(context);
         NetworkInfo netInfo = systemFacade.getActiveNetworkInfo();
 
-        return netInfo != null && netInfo.isConnected() && isNetworkTypeAllowed(context);
-    }
-
-    public static boolean isNetworkTypeAllowed(@NonNull Context context) {
-        SystemFacade systemFacade = SystemFacadeHelper.getSystemFacade(context);
-
-        SettingsRepository pref = RepositoryHelper.getSettingsRepository(context);
-        boolean enableRoaming = pref.enableRoaming();
-        boolean unmeteredOnly = pref.unmeteredConnectionsOnly();
-
-        boolean noUnmeteredOnly;
-        boolean noRoaming;
-
-        NetworkCapabilities caps = systemFacade.getNetworkCapabilities();
-        /*
-         * Use ConnectivityManager#isActiveNetworkMetered() instead of NetworkCapabilities#NET_CAPABILITY_NOT_METERED,
-         * since Android detection VPN as metered, including on Android 9, oddly enough.
-         * I think this is due to what VPN services doesn't use setUnderlyingNetworks() method.
-         *
-         * See for details: https://developer.android.com/about/versions/pie/android-9.0-changes-all#network-capabilities-vpn
-         */
-        boolean unmetered = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
-                !systemFacade.isActiveNetworkMetered();
-        noUnmeteredOnly = !unmeteredOnly || unmetered;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            noRoaming = !enableRoaming || caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
-        } else {
-            NetworkInfo netInfo = systemFacade.getActiveNetworkInfo();
-            noRoaming = netInfo != null && !(enableRoaming && netInfo.isRoaming());
-        }
-
-        return noUnmeteredOnly && noRoaming;
-    }
-
-    public static boolean isMetered(@NonNull Context context) {
-        SystemFacade systemFacade = SystemFacadeHelper.getSystemFacade(context);
-
-        NetworkCapabilities caps = systemFacade.getNetworkCapabilities();
-        return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ||
-                systemFacade.isActiveNetworkMetered();
-    }
-
-    public static boolean isRoaming(@NonNull Context context) {
-        SystemFacade systemFacade = SystemFacadeHelper.getSystemFacade(context);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            NetworkCapabilities caps = systemFacade.getNetworkCapabilities();
-            return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
-        } else {
-            NetworkInfo netInfo = systemFacade.getActiveNetworkInfo();
-            return netInfo != null && netInfo.isRoaming();
-        }
+        return netInfo != null && netInfo.isConnected();
     }
 
     /*
@@ -226,19 +173,11 @@ public class Utils {
      * Don't use app context (its doesn't reload after configuration changes)
      */
 
-    public static boolean isTwoPane(@NonNull Context context) {
-        return context.getResources().getBoolean(R.bool.isTwoPane);
-    }
-
     /*
      * Tablets (from 7"), notebooks, TVs
      *
      * Don't use app context (its doesn't reload after configuration changes)
      */
-
-    public static boolean isLargeScreenDevice(@NonNull Context context) {
-        return context.getResources().getBoolean(R.bool.isLargeScreenDevice);
-    }
 
     /*
      * Returns true if link has the form "http[s][udp]://[www.]name.domain/...".
@@ -302,16 +241,6 @@ public class Utils {
         }
 
         return clipboardText;
-    }
-
-    public static void reportError(@Nullable Throwable error,
-                                   @Nullable String comment
-    ) {
-        if (comment != null) {
-            ACRA.getErrorReporter().putCustomData(ReportField.USER_COMMENT.toString(), comment);
-        }
-
-        ACRA.getErrorReporter().handleSilentException(error);
     }
 
     public static int dpToPx(@NonNull Context context, float dp) {
@@ -379,32 +308,6 @@ public class Utils {
         } else {
             context.startService(i);
         }
-    }
-
-    public static void enableBootReceiver(@NonNull Context context, boolean enable) {
-        SettingsRepository pref = RepositoryHelper.getSettingsRepository(context);
-        boolean schedulingStart = pref.enableSchedulingStart();
-        boolean schedulingStop = pref.enableSchedulingShutdown();
-        boolean autostart = pref.autostart();
-        int flag = (!(enable || schedulingStart || schedulingStop || autostart) ?
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED :
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
-        ComponentName bootReceiver = new ComponentName(context, BootReceiver.class);
-        context.getPackageManager()
-                .setComponentEnabledSetting(bootReceiver, flag, PackageManager.DONT_KILL_APP);
-    }
-
-    public static void enableBootReceiverIfNeeded(@NonNull Context context) {
-        SettingsRepository pref = RepositoryHelper.getSettingsRepository(context);
-        boolean schedulingStart = pref.enableSchedulingStart();
-        boolean schedulingStop = pref.enableSchedulingShutdown();
-        boolean autostart = pref.autostart();
-        int flag = (!(schedulingStart || schedulingStop || autostart) ?
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED :
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
-        ComponentName bootReceiver = new ComponentName(context, BootReceiver.class);
-        context.getPackageManager()
-                .setComponentEnabledSetting(bootReceiver, flag, PackageManager.DONT_KILL_APP);
     }
 
     /*
@@ -744,136 +647,6 @@ public class Utils {
         return false;
     }
 
-    public static TorrentFilter getStatusFilterById(@NonNull DrawerStatusFilter filter) {
-        switch (filter) {
-            case Downloading -> {
-                return TorrentFilterCollection.statusDownloading();
-            }
-            case Downloaded -> {
-                return TorrentFilterCollection.statusDownloaded();
-            }
-            case DownloadingMetadata -> {
-                return TorrentFilterCollection.statusDownloadingMetadata();
-            }
-            case Error -> {
-                return TorrentFilterCollection.statusError();
-            }
-        }
-
-        return TorrentFilterCollection.all();
-    }
-
-    @Nullable
-    public static DrawerStatusFilter getDrawerStatusFilterByChip(@IdRes int chipId) {
-        if (chipId == R.id.drawer_status_downloading) {
-            return DrawerStatusFilter.Downloading;
-        } else if (chipId == R.id.drawer_status_downloaded) {
-            return DrawerStatusFilter.Downloaded;
-        } else if (chipId == R.id.drawer_status_downloading_metadata) {
-            return DrawerStatusFilter.DownloadingMetadata;
-        } else if (chipId == R.id.drawer_status_error) {
-            return DrawerStatusFilter.Error;
-        }
-
-        return null;
-    }
-
-    public static TorrentFilter getDateAddedFilterById(DrawerDateAddedFilter filter) {
-        switch (filter) {
-            case Today -> {
-                return TorrentFilterCollection.dateAddedToday();
-            }
-            case Yesterday -> {
-                return TorrentFilterCollection.dateAddedYesterday();
-            }
-            case Week -> {
-                return TorrentFilterCollection.dateAddedWeek();
-            }
-            case Month -> {
-                return TorrentFilterCollection.dateAddedMonth();
-            }
-            case Year -> {
-                return TorrentFilterCollection.dateAddedYear();
-            }
-        }
-
-        return TorrentFilterCollection.all();
-    }
-
-    @Nullable
-    public static DrawerDateAddedFilter getDrawerDateAddedFilterByChip(@IdRes int chipId) {
-        if (chipId == R.id.drawer_date_added_today) {
-            return DrawerDateAddedFilter.Today;
-        } else if (chipId == R.id.drawer_date_added_yesterday) {
-            return DrawerDateAddedFilter.Yesterday;
-        } else if (chipId == R.id.drawer_date_added_week) {
-            return DrawerDateAddedFilter.Week;
-        } else if (chipId == R.id.drawer_date_added_month) {
-            return DrawerDateAddedFilter.Month;
-        } else if (chipId == R.id.drawer_date_added_year) {
-            return DrawerDateAddedFilter.Year;
-        }
-
-        return null;
-    }
-
-    public static TorrentSortingComparator getSortingById(@NonNull DrawerSort sort, BaseSorting.Direction direction) {
-        switch (sort) {
-            case None -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.none, direction));
-            }
-            case DateAdded -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.dateAdded, direction));
-            }
-            case Size -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.size, direction));
-            }
-            case Name -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.name, direction));
-            }
-            case Progress -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.progress, direction));
-            }
-            case Eta -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.ETA, direction));
-            }
-            case Peers -> {
-                return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.peers, direction));
-            }
-        }
-        return new TorrentSortingComparator(new TorrentSorting(TorrentSorting.SortingColumns.none, direction));
-    }
-
-    public static DrawerSort getDrawerSortingByChip(@IdRes int chipId) {
-        if (chipId == R.id.drawer_sorting_date_added) {
-            return DrawerSort.DateAdded;
-        } else if (chipId == R.id.drawer_sorting_size) {
-            return DrawerSort.Size;
-        } else if (chipId == R.id.drawer_sorting_name) {
-            return DrawerSort.Name;
-        } else if (chipId == R.id.drawer_sorting_progress) {
-            return DrawerSort.Progress;
-        } else if (chipId == R.id.drawer_sorting_ETA) {
-            return DrawerSort.Eta;
-        } else if (chipId == R.id.drawer_sorting_peers) {
-            return DrawerSort.Peers;
-        }
-
-        return DrawerSort.None;
-    }
-
-    public static BaseSorting.Direction getSortingDirection(@NonNull DrawerSortDirection direction) {
-        switch (direction) {
-            case Ascending -> {
-                return BaseSorting.Direction.ASC;
-            }
-            case Descending -> {
-                return BaseSorting.Direction.DESC;
-            }
-        }
-        return BaseSorting.Direction.DESC;
-    }
-
     public static TorrentFilter getForegroundNotifyFilter(
             @NonNull Context context,
             @NonNull SettingsRepository pref
@@ -1009,16 +782,6 @@ public class Utils {
         } else {
             return Typeface.create(typeface, Typeface.BOLD);
         }
-    }
-
-    public static boolean matchFeedMimeType(@NonNull String mimeType) {
-        var pattern = Pattern.compile(FEED_MIME_TYPE_PATTERN, Pattern.CASE_INSENSITIVE);
-        return pattern.matcher(mimeType).matches();
-    }
-
-    public static boolean matchFeedFilePath(@NonNull String path) {
-        var pattern = Pattern.compile(FEED_FILE_PATH_PATTERN, Pattern.CASE_INSENSITIVE);
-        return pattern.matcher(path).matches();
     }
 
     public static void restartApp(@NonNull Context context) {

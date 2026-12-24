@@ -237,21 +237,17 @@
     <string name="journal_filter_torrent_log">לוג טורנט</string>
     <string name="pref_journal_max_stored_entries">מקסימום ארועי יומן מאוחסנים</string>
     <string name="pref_foreground_notification_category">הגדרות התראה בחזית</string>
-    <string name="pref_umnetered_connections_only_summary">השתמש רק בחיבורים ללא מגבלה (לדוגמה Wi-Fi או Ethernet).</string>
     <string name="pref_foreground_notify_sorting_entries_4">גודל (הכי קטן ראשון)</string>
-    <string name="pref_enable_roaming_summary">הורד רק אם המכשיר אינו בנדידה.</string>
     <string name="pref_cpu_do_not_sleep_summary">השתמש אם מהירות ההורדה יורדת כשהמסך נכבה. (מגדיל את השימוש בסוללה.)</string>
     <string name="pref_shutdown_downloads_complete_summary">מכבה את האפליקציה כשכל הטורנטים ירדו.</string>
     <string name="pref_download_and_upload_only_when_charging_summary">לא מועברים קבצים אלא אם המכשיר בטעינה. (משהה את כל הטורנטים כאשר אינו מחובר למטען.)</string>
     <string name="pref_default_trackers_list_summary">רשימת טראקרים, המשמשת במקרים הבאים:
 \n1. בעת הוספת טורנט, רשימת ברירת המחדל מתווספת אוטומטית לרשימת הטורנט.
 \n2. משמש להבאת קישורי מגנט.</string>
-    <string name="pref_enable_roaming_title">נדידה</string>
     <string name="web_seed_urls">כתובות שיתוף-Web</string>
     <string name="feed_name">שם (אופציונלי)</string>
     <string name="pref_enable_upnp_title">UPnP</string>
     <string name="unable_to_open_file">לא ניתן לפתוח את הקובץ שנבחר</string>
-    <string name="pref_umnetered_connections_only_title">חיבורים ללא מגבלה בלבד</string>
     <string name="feed_last_update_template">עודכן: %1$s</string>
     <string name="error_no_files_selected">לא נבחרו קבצים</string>
     <string name="error_field_required">שדה נדרש</string>
@@ -427,8 +423,6 @@
     <string name="pref_foreground_notify_sorting_entries_12">ללא מיון</string>
     <string name="pref_foreground_notify_combined_pause_button_title">כפתור השהייה משולב</string>
     <string name="perm_denied_warning_android_r">הרשאת גישה לכל הקבצים נדרשת כדי להוריד טורנטים ולגשת לקבצי טורנט בתיקיות חריגות. ללא הרשאה זו, ל-LibreTorrent תהיה גישה רק למספר מוגבל של תיקיות. האם אתה בטוח שברצונך לדחות את ההרשאה הזו?</string>
-    <string name="about_description">מידע נוסף ועזרה לפרוייקט: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent היא בחינם ולא זכויות יוצרים (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) קליינט לאנדרואיד 4+, מבוסס על libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">רענן רק בחיבורים ללא מגבלה (לדוגמה Wi-Fi או Ethernet).</string>
     <string name="pref_feed_start_torrents_summary">מוריד טורנטים שנוספו.</string>
     <string name="pref_enc_mode_entries_0">העדף</string>
     <string name="pref_enc_mode_entries_1">דרוש</string>
@@ -449,16 +443,12 @@
     <string name="pref_feed_start_torrents_title">התחלה אוטומטית של טורנטים</string>
     <string name="pref_use_random_port_title">השתמש בפורט אקראי</string>
     <string name="pref_feed_keep_items_time_entries_8">ללא הגבלת זמן</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">רק בחיבורים ללא מגבלה</string>
-    <string name="about_changelog">יומן שינויים</string>
     <string name="pref_port_range_title">טווח פורט</string>
     <string name="pref_feed_remove_duplicates_summary">מדלג על הורדות כששמות הקבצים כבר קיימים.</string>
     <string name="pref_feed_keep_items_time_entries_5">חודש</string>
     <string name="pref_enable_scheduling_shutdown_summary">כבה את היישום בזמן מוגדר</string>
-    <string name="about_title">אודות</string>
     <string name="pref_feed_keep_items_time_title">שמור פריטים</string>
     <string name="pref_port_range_end_title">סיום</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">נדידה</string>
     <string name="pref_feed_keep_items_time_entries_1">יומיים</string>
     <string name="pref_feed_refresh_interval_title">מרווח ריענון</string>
     <string name="pref_feed_auto_refresh_title">רענן ערוצים אוטומטית</string>

@@ -58,7 +58,11 @@ public enum TorrentStateCode
      * still doesn't have the entire torrent. i.e. some pieces
      * are filtered and won't get downloaded.
      */
-    FINISHED(7);
+    FINISHED(7),
+    /*
+     * Waiting for a free slot (see the limit on active downloads).
+     */
+    QUEUED(8);
 
     private final int value;
 

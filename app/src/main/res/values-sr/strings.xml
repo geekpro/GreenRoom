@@ -419,11 +419,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Аутоматско покретање</string>
     <string name="pref_autostart_summary">Покрени апликацију по паљењу уређаја.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Само немерене конекције</string>
-    <string name="pref_umnetered_connections_only_summary">Преузимај само преко неограничених конекција (Wi-Fi или Ethernet, на пример).</string>
-    <string name="pref_enable_roaming_title">Укључи роминг</string>
-    <string name="pref_enable_roaming_summary">Преузимај само ако уређај није у ромингу.</string>
     <string name="pref_power_management_category">Управљање потрошњом</string>
     <string name="pref_keep_alive_title">Задржи упаљено</string>
     <string name="pref_keep_alive_summary">Ако је упаљено, апликација ће радити и у позадини. И даље се поштује гашење на завршетку преузимања свих торента</string>
@@ -507,10 +502,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 сати</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 сати</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 дан</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Само на неограниченим везама</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Освежи само преко веза без квоте (на пример Wi-Fi или Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Роминг</string>
     <string name="pref_feed_keep_items_time_title">Задржи чланке</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 дан</string>
@@ -533,9 +524,6 @@
     <string name="pref_streaming_port">Порт</string>
     <string name="pref_streaming_error">Изабери порт или име домаћина за стримовање које није заузето или погрешно.</string>
     <!-- About dialog -->
-    <string name="about_title">Основни подаци</string>
-    <string name="about_description">Више информација и како помоћи пројекту: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent је слободан торент клијент за Андроид 4+, назиран на libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Евиденција измена</string>
     <string name="new_tag">Нова ознака</string>
     <string name="external_storage_name" formatted="false">Спољна меморија %1$d</string>
     <string name="internal_storage_name">Интерна меморија</string>

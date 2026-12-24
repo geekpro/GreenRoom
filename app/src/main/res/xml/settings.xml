@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Values are read and saved by SettingsFragment -->
+
+    <PreferenceCategory
+        android:title="@string/settings_group_speed"
+        app:iconSpaceReserved="false">
+        <EditTextPreference
+            android:dialogMessage="@string/settings_speed_hint"
+            android:key="@string/pref_key_max_download_speed"
+            android:persistent="false"
+            android:title="@string/settings_max_download"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            android:dialogMessage="@string/settings_speed_hint"
+            android:key="@string/pref_key_max_upload_speed"
+            android:persistent="false"
+            android:title="@string/settings_max_upload"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_group_connection"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_use_random_port"
+            android:persistent="false"
+            android:summary="@string/settings_port_unknown"
+            android:title="@string/settings_random_port"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_require_encryption"
+            android:persistent="false"
+            android:summaryOff="@string/settings_encryption_off"
+            android:summaryOn="@string/settings_encryption_on"
+            android:title="@string/settings_encryption"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_stall_recovery"
+            android:persistent="false"
+            android:summary="@string/settings_stall_recovery_summary"
+            android:title="@string/settings_stall_recovery"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_group_folders"
+        app:iconSpaceReserved="false">
+        <Preference
+            android:key="@string/pref_key_save_torrents_in"
+            android:persistent="false"
+            android:title="@string/settings_download_folder"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="@string/pref_key_save_torrent_files_in"
+            android:persistent="false"
+            android:title="@string/settings_torrent_files_folder"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_group_list"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            android:entries="@array/settings_tile_size_names"
+            android:entryValues="@array/settings_tile_size_values"
+            android:key="@string/pref_key_tile_size"
+            android:persistent="false"
+            android:title="@string/settings_tile_size"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:entries="@array/settings_refresh_names"
+            android:entryValues="@array/settings_refresh_values"
+            android:key="@string/pref_key_ui_refresh_interval"
+            android:persistent="false"
+            android:title="@string/settings_refresh"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_remove_when_seeding"
+            android:persistent="false"
+            android:summary="@string/settings_remove_when_seeding_summary"
+            android:title="@string/settings_remove_when_seeding"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_show_total_speeds"
+            android:persistent="false"
+            android:title="@string/settings_show_total_speeds"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_group_power"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_cpu_do_not_sleep"
+            android:persistent="false"
+            android:summary="@string/settings_keep_awake_summary"
+            android:title="@string/settings_keep_awake"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_shutdown_downloads_complete"
+            android:persistent="false"
+            android:summary="@string/settings_shutdown_complete_summary"
+            android:title="@string/settings_shutdown_complete"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

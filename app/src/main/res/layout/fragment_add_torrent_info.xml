@@ -188,66 +188,6 @@
                     style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_margin="16dp">
-
-                        <TextView
-                            android:id="@+id/tags_label"
-                            style="@style/TextAppearance.App.SectionTitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="8dp"
-                            android:gravity="center_vertical"
-                            android:text="@string/tags"
-                            app:drawableStartCompat="@drawable/ic_label_24px"
-                            app:layout_constraintBottom_toTopOf="@id/tags_chip_group"
-                            app:layout_constraintEnd_toStartOf="@id/add_tag_button"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/tags_chip_group"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            app:layout_constraintEnd_toStartOf="@id/add_tag_button"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/tags_label" />
-
-                        <TextView
-                            android:id="@+id/empty_tags_placeholder"
-                            style="?attr/textAppearanceBodyLarge"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:text="@string/no_tags"
-                            app:layout_constraintEnd_toStartOf="@id/add_tag_button"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/tags_label" />
-
-                        <Button
-                            android:id="@+id/add_tag_button"
-                            style="?attr/materialIconButtonFilledTonalStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
-                            android:layout_marginTop="8dp"
-                            android:contentDescription="@string/add_tag"
-                            app:icon="@drawable/ic_add_24px"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
                     android:visibility="@{viewModel.info.torrentSize == 0 || viewModel.info.fileCount == 0 ? View.GONE : View.VISIBLE}">
 

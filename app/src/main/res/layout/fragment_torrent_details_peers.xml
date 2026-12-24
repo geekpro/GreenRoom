@@ -6,8 +6,21 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <TextView
+        android:id="@+id/summary"
+        style="?attr/textAppearanceTitleSmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:textColor="?attr/colorPrimary"
+        android:visibility="gone"
+        tools:text="8 peers, 2 encrypted" />
+
     <org.proninyaroslav.libretorrent.ui.customviews.EmptyRecyclerView
         android:id="@+id/peer_list"
+        android:layout_below="@id/summary"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:paddingVertical="8dp"
@@ -22,6 +35,6 @@
         android:layout_height="match_parent"
         android:layout_marginBottom="?attr/actionBarSize"
         app:icon="@drawable/ic_hub_24px"
-        app:text="@string/peer_list_empty"
+        app:text="@string/peer_list_nobody"
         tools:visibility="gone" />
 </RelativeLayout>

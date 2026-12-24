@@ -423,11 +423,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Inicio automático</string>
     <string name="pref_autostart_summary">Ejecuta la aplicación al encender el dispositivo.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Solo conexiones sin límite</string>
-    <string name="pref_umnetered_connections_only_summary">Usar solo conexiones sin límite (por ejemplo, Wi-Fi o Ethernet).</string>
-    <string name="pref_enable_roaming_title">Itinerancia</string>
-    <string name="pref_enable_roaming_summary">Descarga solo cuando el dispositivo no esté en itinerancia de datos («roaming»).</string>
     <string name="pref_power_management_category">Gestión de energía</string>
     <string name="pref_keep_alive_title">Seguir en ejecución</string>
     <string name="pref_keep_alive_summary">Deja la aplicación funcionando en segundo plano. (La aplicación se sigue cerrando al terminar todas las descargas.)</string>
@@ -511,10 +506,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 horas</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 horas</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 día</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Solo en conexiones sin límite</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Actualizar solo a través de conexiones sin límite (por ejemplo, Wi-Fi o Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Itinerancia</string>
     <string name="pref_feed_keep_items_time_title">Dejar los archivos en la lista</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 día</string>
@@ -537,9 +528,6 @@
     <string name="pref_streaming_port">Puerto</string>
     <string name="pref_streaming_error">Tienes que usar un puerto y nombre de red válidos y que no estén ya ocupados para retransmitir contenido.</string>
     <!-- About dialog -->
-    <string name="about_title">Acerca de</string>
-    <string name="about_description">Para más información y colaborar con el proyecto visita: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent es un cliente torrent «copyleft» y totalmente libre (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) para Android 4+, basado en la biblioteca libtorrent (con la interfaz Java &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Registro de cambios</string>
     <string name="pref_header_streaming">Retransmitir contenido local</string>
     <string name="pref_watch_dir_delete_file_title">Borrar archivo «.torrent» tras añadirlo</string>
     <string name="pref_default_trackers_list_summary">Lista de rastreadores, que se utiliza en los siguientes casos:\n1. Al añadir un torrent estos rastreadores se le añaden automáticamente, combinándose con los que ya vienen incluidos en el propio torrent.\n2. Se utilizan para obtener el contenido de los enlaces «magnet».</string>

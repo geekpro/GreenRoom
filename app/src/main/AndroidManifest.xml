@@ -8,8 +8,10 @@
     <uses-permission
         android:name="android.permission.WAKE_LOCK"
         tools:node="replace" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.QUICKBOOT_POWERON" />
+    <!-- Never started on boot. The permission is added by a library -->
+    <uses-permission
+        android:name="android.permission.RECEIVE_BOOT_COMPLETED"
+        tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -24,8 +26,8 @@
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -82,10 +84,6 @@
                 <data android:scheme="content" />
                 <data android:host="*" />
                 <data android:mimeType="application/x-bittorrent" />
-                <data android:mimeType="text/xml" />
-                <data android:mimeType="application/rss+xml" />
-                <data android:mimeType="application/atom+xml" />
-                <data android:mimeType="application/xml" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -101,10 +99,6 @@
 
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/x-bittorrent" />
-                <data android:mimeType="text/xml" />
-                <data android:mimeType="application/rss+xml" />
-                <data android:mimeType="application/atom+xml" />
-                <data android:mimeType="application/xml" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -116,19 +110,8 @@
                 <data android:host="*" />
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.torrent" />
-                <data android:pathPattern=".*\\.xml" />
-                <data android:pathPattern=".*\\.rss" />
-                <data android:pathPattern=".*\\.atom" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ui.errorreport.ErrorReportActivity"
-            android:excludeFromRecents="true"
-            android:finishOnTaskLaunch="true"
-            android:launchMode="singleInstance"
-            android:process=":acra"
-            android:theme="@style/AppTheme.Translucent" />
 
         <service
             android:name=".service.TorrentService"
@@ -148,17 +131,8 @@
         </receiver>
 
         <receiver
-            android:name=".receiver.BootReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
-            </intent-filter>
-        </receiver>
-
-        <receiver android:name=".receiver.SchedulerReceiver" />
+            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+            tools:node="remove" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

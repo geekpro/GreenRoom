@@ -223,7 +223,6 @@
     <string name="torrent_files">Tệp tin</string>
     <string name="torrent_info">Thông tin</string>
     <string name="ignore_free_space">Bỏ qua dung lượng bộ nhớ thấp</string>
-    <string name="about_changelog">Lịch sử thay đổi</string>
     <string name="feed_name">Tên (không bắt buộc)</string>
     <string name="add_feed_channel">Thêm kênh</string>
     <string name="select_or_add_feed_channel">Chọn hoặc thêm một kênh RSS/Atom</string>
@@ -301,10 +300,6 @@
     <string name="pref_shutdown_downloads_complete_title">Đóng khi tất cả tải xuống hoàn tất</string>
     <string name="pref_keep_alive_summary">Để ứng dụng chạy trong nền. (Đóng ứng dụng khi tất cả tải xuống hoàn tất.)</string>
     <string name="pref_power_management_category">Quản lý pin</string>
-    <string name="pref_enable_roaming_summary">Chỉ tải khi thiết bị không chuyển vùng.</string>
-    <string name="pref_enable_roaming_title">Chuyển vùng</string>
-    <string name="pref_umnetered_connections_only_summary">Chỉ sử dụng với mạng không giới hạn dung lượng (như Wi-Fi hoặc mạng LAN).</string>
-    <string name="pref_umnetered_connections_only_title">Chỉ với mạng không đo lường</string>
     <string name="pref_autostart_summary">Chạy ứng dụng khi khởi động thiết bị.</string>
     <string name="pref_autostart_title">Tự khởi động</string>
     <string name="pref_vibration_notify_title">Rung</string>
@@ -386,8 +381,6 @@
     <string name="pref_header_network">Mạng</string>
     <string name="pref_header_limitations">Hạn chế</string>
     <string name="pref_header_behavior">Kiểu</string>
-    <string name="about_description">Nhiều thông tin hơn và cách giúp đỡ dự án: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent là ứng dụng torrent tự do (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) cho Android 4+, dựa trên thư viện libtorrent (Wrapper Java &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_title">Giới thiệu</string>
     <string name="pref_streaming_error">Chọn một cổng hoặc tên máy chủ để truyền phát mà không bị bận hoặc không đúng.</string>
     <string name="pref_streaming_port">Cổng</string>
     <string name="pref_streaming_hostname">Tên máy chủ</string>
@@ -478,9 +471,6 @@
     <string name="pref_enable_scheduling_start_title">Thời gian bắt đầu</string>
     <string name="pref_foreground_notify_sorting">Sắp xếp</string>
     <string name="download_first_last_pieces">Tải xuống phần đầu tiên và phần cuối cùng trước</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Chỉ trên các kết nối không đo lường</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Chuyển vùng</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Chỉ làm mới trên các kết nối không có hạn ngạch (ví dụ: Wi-Fi hoặc Ethernet).</string>
     <string name="pref_feed_keep_items_time_title">Giữ bài viết</string>
     <string name="pref_foreground_notify_status_filter_entries_1">Đang tải xuống…</string>
     <string name="pref_foreground_notify_status_filter_entries_2">Đã tải xuống</string>

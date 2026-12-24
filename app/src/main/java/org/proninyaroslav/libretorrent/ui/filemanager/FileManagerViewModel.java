@@ -48,6 +48,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 
@@ -67,6 +70,7 @@ public class FileManagerViewModel extends AndroidViewModel {
     public FileManagerConfig config;
     public BehaviorSubject<List<FileManagerNode>> childNodes = BehaviorSubject.create();
     private List<StorageItem> storageList;
+    private final ExecutorService reader = Executors.newSingleThreadExecutor();
 
     static final ViewModelInitializer<FileManagerViewModel> initializer = new ViewModelInitializer<>(
             FileManagerViewModel.class,
@@ -95,7 +99,9 @@ public class FileManagerViewModel extends AndroidViewModel {
         this.startDir = startDir;
 
         String path = config.path;
-        if (!TextUtils.isEmpty(path) && startDir == null) {
+        /* Choosing a folder that is already set starts there, not where the last file was opened */
+        if (!TextUtils.isEmpty(path)
+                && (startDir == null || config.showMode == FileManagerConfig.Mode.DIR_CHOOSER)) {
             startDir = path;
         }
         if (startDir == null) {
@@ -123,23 +129,44 @@ public class FileManagerViewModel extends AndroidViewModel {
     }
 
     public void refreshCurDirectory() {
-        childNodes.onNext(getChildItems());
+        loadChildItems();
     }
 
     private void updateCurDir(String newPath) {
         if (newPath == null)
             return;
         curDir.set(newPath);
-        childNodes.onNext(getChildItems());
+        loadChildItems();
+    }
+
+    /*
+     * Reading a folder can take long on a busy or slow memory card, so never on the interface thread
+     */
+
+    private void loadChildItems() {
+        var dir = curDir.get();
+        reader.execute(() -> {
+            var items = getChildItems(dir);
+            /* Not if another folder was opened in the meantime */
+            if (Objects.equals(dir, curDir.get())) {
+                childNodes.onNext(items);
+            }
+        });
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+
+        reader.shutdown();
     }
 
     /*
      * Get subfolders or files.
      */
 
-    private List<FileManagerNode> getChildItems() {
+    private List<FileManagerNode> getChildItems(@Nullable String dir) {
         var items = new ArrayList<FileManagerNode>();
-        var dir = curDir.get();
         if (dir == null) {
             return items;
         }

@@ -418,11 +418,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">자동 시작</string>
     <string name="pref_autostart_summary">기기 부팅 시 앱 실행.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">모바일 데이터 연결 차단</string>
-    <string name="pref_umnetered_connections_only_summary">무제한 데이터(예: Wi-Fi나 이더넷)을 통해서만 다운로드합니다.</string>
-    <string name="pref_enable_roaming_title">로밍</string>
-    <string name="pref_enable_roaming_summary">기기가 로밍되지 않았을 시에만 다운로드합니다.</string>
     <string name="pref_power_management_category">전원 관리</string>
     <string name="pref_keep_alive_title">실행 유지</string>
     <string name="pref_keep_alive_summary">앱이 백그라운드에 실행된 채로 남아있습니다. (다운로드 완료 시 종료는 적용됩니다.)</string>
@@ -506,10 +501,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6시간</string>
     <string name="pref_feed_refresh_intervals_entries_5">12시간</string>
     <string name="pref_feed_refresh_intervals_entries_6">1일</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">모바일 데이터 연결 차단</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">무제한 연결(예: Wi-Fi나 이더넷)을 통해서만 새로고침합니다.</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">로밍</string>
     <string name="pref_feed_keep_items_time_title">항목 유지</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1일</string>
@@ -532,9 +523,6 @@
     <string name="pref_streaming_port">포트</string>
     <string name="pref_streaming_error">스트리밍으로 지정된 포트나 호스트네임이 사용중이거나 올바르지 않습니다.</string>
     <!-- About dialog -->
-    <string name="about_title">정보</string>
-    <string name="about_description">더 많은 정보와 프로젝트를 돕는 방법: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent는 Android 4 이상을 위한 카피레프트 리브레 (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) 토렌트 클라이언트이고, libtorrent 라이브러리 기반입니다. (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">변경내역</string>
     <string name="edit_tag">태그 편집</string>
     <string name="internal_storage_name">내부 저장소</string>
     <string name="external_storage_name" formatted="false">외부 저장소 %1$d</string>

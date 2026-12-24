@@ -422,11 +422,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">ഓട്ടോ സ്റ്റാർട്ട്</string>
     <string name="pref_autostart_summary">ഉപകരണം ആരംഭിച്ച ശേഷം അപ്ലിക്കേഷൻ പ്രവർത്തിപ്പിക്കുക</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">അളക്കാത്ത കണക്ഷനുകൾ മാത്രം</string>
-    <string name="pref_umnetered_connections_only_summary">അളക്കാത്ത കണക്ഷനുകളിൽ മാത്രം ഡൗൺലോഡുചെയ്യുക (ഉദാഹരണത്തിന്, Wi-Fi അല്ലെങ്കിൽ ഇഥർനെറ്റ്)</string>
-    <string name="pref_enable_roaming_title">റോമിംഗ് പ്രാപ്തമാക്കുക</string>
-    <string name="pref_enable_roaming_summary">ഉപകരണം റോമിംഗ് ചെയ്യുന്നില്ലെങ്കിൽ മാത്രം ഡൗൺലോഡുചെയ്യുക</string>
     <string name="pref_power_management_category">ഊർജ്ജനിയന്ത്രണം</string>
     <string name="pref_keep_alive_title">ജീവനോടെ</string>
     <string name="pref_keep_alive_summary">പ്രവർത്തനക്ഷമമാക്കിയെങ്കിൽ, പശ്ചാത്തലത്തിൽ അപ്ലിക്കേഷൻ പ്രവർത്തിക്കും. ഡൌൺലോഡുകൾ പൂർത്തിയാകുമ്പോൾ ഷട്ട് ഡൌൺലോഡ് ചെയ്യപ്പെടും</string>
@@ -510,10 +505,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 മണിക്കൂർ</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 മണിക്കൂർ</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 ദിവസം</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">അളക്കാത്ത കണക്ഷനുകൾ മാത്രം</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">അളക്കാത്ത കണക്ഷനുകളിലൂടെ മാത്രം പുതുക്കുക (ഉദാഹരണത്തിന്, Wi-Fi അല്ലെങ്കിൽ ഇഥർനെറ്റ്)</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">റോമിംഗ് പ്രാപ്തമാക്കുക</string>
     <string name="pref_feed_keep_items_time_title">ലേഖനങ്ങൾ സൂക്ഷിക്കുക</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 ദിവസം</string>
@@ -536,9 +527,6 @@
     <string name="pref_streaming_port">തുറമുഖം</string>
     <string name="pref_streaming_error">സ്ട്രീമിംഗിനായി തിരഞ്ഞെടുത്ത പോർട്ട് അല്ലെങ്കിൽ ഹോസ്റ്റ് നെയിം തിരക്കിലാണ് അല്ലെങ്കിൽ തെറ്റാണ്. ദയവായി ഇത് ശരിയാക്കുക</string>
     <!-- About dialog -->
-    <string name="about_title">LibreTorrent നെക്കുറിച്ച്</string>
-    <string name="about_description">കൂടുതൽ വിവരങ്ങൾ &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt; ൽ ലഭ്യമാണ്&lt;br&gt;&lt;br&gt; ലിബ്‌ടോറന്റ് (ജാവ റാപ്പർ &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) അടിസ്ഥാനമാക്കിയുള്ള Android 4+ നായുള്ള ഫ്രീഡം ടോറന്റ് ക്ലയന്റിലെന്നപോലെ LibreTorrent ഒരു സ is ജന്യമാണ്.&lt;br&gt;&lt;br&gt; LibreTorrent എന്നത് സ്വതന്ത്ര സോഫ്റ്റ്വെയറാണ്, ഇത് &lt;a href=http://www.gnu.org/copyleft/gpl.html&gt;GNU General Public License v3 (GPLv3)&lt;/a&gt; നിബന്ധനകൾ‌ക്ക് കീഴിൽ പുറത്തിറക്കി</string>
-    <string name="about_changelog">ചെയ്ഞ്ച്ലോഗ്</string>
     <string name="manage_all_files_warning_dialog_title">മുന്നറിയിപ്പ്</string>
     <string name="pref_validate_https_trackers_title">HTTPS ട്രാക്കറുകളുടെ സർട്ടിഫിക്കറ്റുകൾ സാധൂകരിക്കുക</string>
     <string name="pref_validate_https_trackers_summary">HTTPS ട്രാക്കറുകളുടെയും HTTPS വെബ് സീഡുകളുടെയും സർട്ടിഫിക്കറ്റ് സിസ്റ്റം സർട്ടിഫിക്കറ്റ് സ്റ്റോറിൽ സാധൂകരിക്കും.</string>

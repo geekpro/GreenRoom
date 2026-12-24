@@ -19,6 +19,13 @@
 
 package org.proninyaroslav.libretorrent.service;
 
+import androidx.annotation.NonNull;
+import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.net.wifi.WifiManager;
+import android.app.ActivityManager;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.PendingIntent;
@@ -75,9 +82,12 @@ public class TorrentService extends Service {
     private static final String TAG = TorrentService.class.getSimpleName();
 
     private static final int SERVICE_STARTED_NOTIFICATION_ID = -1;
-    private static final int FOREGROUND_NOTIFY_UPDATE_DELAY = 1000; /* ms */
+    /* Keep awake a bit longer: a short pause between two transfers is normal */
+    private static final long AWAKE_TIME_AFTER_TRANSFER = 60000; /* ms */
     public static final String ACTION_SHUTDOWN = "org.proninyaroslav.libretorrent.services.TorrentService.ACTION_SHUTDOWN";
     public static final String ACTION_RESTART_FOREGROUND_NOTIFICATION = "org.proninyaroslav.libretorrent.services.TorrentService.ACTION_RESTART_FOREGROUND_NOTIFICATION";
+
+    private static final SessionStats EMPTY_STATS = new SessionStats(0, 0, 0, 0, 0, -1);
 
     private final AtomicBoolean isAlreadyRunning = new AtomicBoolean();
     /* For the pause action button of foreground notify */
@@ -88,6 +98,8 @@ public class TorrentService extends Service {
     private TorrentEngine engine;
     private SettingsRepository pref;
     private PowerManager.WakeLock wakeLock;
+    private WifiManager.WifiLock wifiLock;
+    private long lastTransferTime = 0;
     private final CompositeDisposable disposables = new CompositeDisposable();
     private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
     private final AtomicBoolean shutDownNotifyShow = new AtomicBoolean(false);
@@ -129,8 +141,6 @@ public class TorrentService extends Service {
         disposables.add(pref.observeSettingsChanged()
                 .subscribe(this::handleSettingsChanged));
 
-        Utils.enableBootReceiverIfNeeded(getApplicationContext());
-        setKeepCpuAwake(pref.cpuDoNotSleep());
 
         engine.doStart();
         engine.addListener(engineListener);
@@ -159,6 +169,27 @@ public class TorrentService extends Service {
         disposables.add(Completable.fromRunnable(this::stopEngine)
                 .subscribeOn(Schedulers.computation())
                 .subscribe());
+        new Thread(this::ensureStopped, "EnsureStopped").start();
+    }
+
+    /*
+     * Exit was pressed while the engine was still starting, or it didn't answer in time
+     */
+
+    private void ensureStopped() {
+        boolean wasRunning = engine.isRunning();
+        for (int i = 0; i < 40; i++) {
+            SystemClock.sleep(500);
+            if (!isAlreadyRunning.get()) {
+                return;
+            }
+            if (!wasRunning && engine.isRunning()) {
+                wasRunning = true;
+                engine.doStop();
+            }
+        }
+        Log.w(TAG, "The engine did not stop in time");
+        new Handler(Looper.getMainLooper()).post(this::stopService);
     }
 
     private void stopEngine() {
@@ -169,11 +200,63 @@ public class TorrentService extends Service {
     private void stopService() {
         disposables.clear();
         engine.removeListener(engineListener);
-        setKeepCpuAwake(false);
+        setKeepAwake(false);
 
         isAlreadyRunning.set(false);
         stopForeground(true);
         stopSelf();
+
+        if (shuttingDown.get()) {
+            endProcess();
+        }
+    }
+
+    /*
+     * After Exit nothing may stay in memory. Everything is already saved and stopped here.
+     */
+
+    private void endProcess() {
+        var appContext = getApplicationContext();
+        new Thread(() -> {
+            engine.waitUntilSaved();
+            SystemClock.sleep(500);
+            /* The app could be opened again in the meantime */
+            if (getTasks(appContext).isEmpty()) {
+                Process.killProcess(Process.myPid());
+            }
+        }, "EndProcess").start();
+    }
+
+    private static List<ActivityManager.AppTask> getTasks(Context context) {
+        return ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).getAppTasks();
+    }
+
+    /*
+     * The app was swiped away from the list of recent apps
+     */
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        Log.i(TAG, "The app was swiped away");
+        exit();
+    }
+
+    private void exit() {
+        for (var task : getTasks(getApplicationContext())) {
+            task.finishAndRemoveTask();
+        }
+        if (isAlreadyRunning.get()) {
+            shutdown();
+        } else {
+            /*
+             * The engine was never started in this service instance (init() hasn't run,
+             * so engineListener isn't registered), so onSessionStopped will never fire.
+             * There's nothing to stop, so terminate immediately instead of waiting forever.
+             */
+            stopForeground(true);
+            stopSelf();
+            endProcess();
+        }
     }
 
     @Override
@@ -196,28 +279,19 @@ public class TorrentService extends Service {
         if (action != null)
             handleActions(action);
 
-        return START_STICKY;
+        /* Never restarted by the system on its own */
+        return START_NOT_STICKY;
     }
 
     private int handleShutdownActions(String action) {
         return switch (action) {
             case NotificationReceiver.NOTIFY_ACTION_SHUTDOWN_APP, ACTION_SHUTDOWN -> {
-                if (isAlreadyRunning.get()) {
-                    shutdown();
-                } else {
-                    /*
-                     * The engine was never started in this service instance (init() hasn't run,
-                     * so engineListener isn't registered), so onSessionStopped will never fire.
-                     * There's nothing to stop, so terminate immediately instead of waiting forever.
-                     */
-                    stopForeground(true);
-                    stopSelf();
-                }
+                exit();
                 yield START_NOT_STICKY;
             }
             case ACTION_RESTART_FOREGROUND_NOTIFICATION -> {
                 makeForegroundNotify();
-                yield START_STICKY;
+                yield START_NOT_STICKY;
             }
             default -> -1;
         };
@@ -244,24 +318,45 @@ public class TorrentService extends Service {
         }
     }
 
+    /*
+     * CPU and Wi-Fi stay awake only while something is transferred
+     */
+
+    private void updateKeepAwake(@NonNull List<TorrentInfo> torrents) {
+        long now = SystemClock.elapsedRealtime();
+        for (var torrent : torrents) {
+            boolean isTransferring = switch (torrent.stateCode) {
+                case DOWNLOADING, DOWNLOADING_METADATA, CHECKING -> true;
+                case SEEDING -> torrent.peers > 0 || torrent.uploadSpeed > 0;
+                default -> false;
+            };
+            if (isTransferring) {
+                lastTransferTime = now;
+                break;
+            }
+        }
+        setKeepAwake(pref.cpuDoNotSleep()
+                && !shuttingDown.get()
+                && lastTransferTime > 0
+                && now - lastTransferTime < AWAKE_TIME_AFTER_TRANSFER);
+    }
+
     @SuppressLint("WakelockTimeout")
-    private void setKeepCpuAwake(boolean enable) {
-        if (enable) {
-            if (wakeLock == null) {
-                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG);
-            }
-
-            if (!wakeLock.isHeld()) {
-                wakeLock.acquire();
-            }
-
-        } else {
-            if (wakeLock == null)
-                return;
-
-            if (wakeLock.isHeld())
-                wakeLock.release();
+    private synchronized void setKeepAwake(boolean enable) {
+        if (wakeLock == null) {
+            var pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GreenRoom:transfer");
+            wakeLock.setReferenceCounted(false);
+            var wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "GreenRoom:transfer");
+            wifiLock.setReferenceCounted(false);
+        }
+        if (enable && !wakeLock.isHeld()) {
+            wakeLock.acquire();
+            wifiLock.acquire();
+        } else if (!enable && wakeLock.isHeld()) {
+            wakeLock.release();
+            wifiLock.release();
         }
     }
 
@@ -275,7 +370,8 @@ public class TorrentService extends Service {
 
     private void handleSettingsChanged(String key) {
         if (key.equals(getString(R.string.pref_key_cpu_do_not_sleep))) {
-            setKeepCpuAwake(pref.cpuDoNotSleep());
+            disposables.add(stateProvider.getInfoListSingle()
+                    .subscribe(this::updateKeepAwake, (e) -> Log.e(TAG, "Unable to get torrents", e)));
         } else if (key.equals(getString(R.string.pref_key_foreground_notify_status_filter)) ||
                 key.equals(getString(R.string.pref_key_foreground_notify_sorting))) {
             setFilterAndSorting();
@@ -290,39 +386,47 @@ public class TorrentService extends Service {
             return;
         }
 
+        /*
+         * One notification update per list update. Speeds come from the same list,
+         * so there is nothing to ask the engine for.
+         */
         foregroundDisposable = Flowable.combineLatest(
                         stateProvider.observeInfoList(),
-                        stateProvider.observeSessionStats(),
-                        Pair::new
+                        /* Also when nothing changes, to release the locks */
+                        Flowable.interval(0, AWAKE_TIME_AFTER_TRANSFER, TimeUnit.MILLISECONDS)
+                                .onBackpressureLatest(),
+                        (state, tick) -> state
                 )
-                .subscribeOn(Schedulers.io())
-                .flatMapSingle((pair) -> {
-                    var state = pair.first;
-                    var sessionStats = pair.second;
-                    if (state instanceof TorrentListState.Initial) {
-                        return Single.just(Pair.create(new ArrayList<TorrentInfo>(0), sessionStats));
-                    } else if (state instanceof TorrentListState.Loaded loaded) {
-                        return Single.zip(
-                                Flowable.fromIterable(loaded.list())
-                                        .filter(itemsFilter)
-                                        .sorted(itemsSorting)
-                                        .toList(),
-                                Single.just(sessionStats),
-                                Pair::new
-                        );
+                .observeOn(Schedulers.single(), false, 1)
+                .map((state) -> {
+                    var all = state instanceof TorrentListState.Loaded loaded
+                            ? loaded.list()
+                            : new ArrayList<TorrentInfo>(0);
+                    if (state instanceof TorrentListState.Loaded) {
+                        updateKeepAwake(all);
                     }
-                    throw new IllegalStateException("Unknown state: " + state);
+                    return all;
                 })
-                .observeOn(AndroidSchedulers.mainThread())
-                .delay(FOREGROUND_NOTIFY_UPDATE_DELAY, TimeUnit.MILLISECONDS)
-                .subscribe((pair) -> {
-                            var stateList = pair.first;
-                            var sessionStats = pair.second;
-                            updateForegroundNotify(stateList, sessionStats);
-                        },
+                .withLatestFrom(
+                        stateProvider.observeSessionStats().startWithItem(EMPTY_STATS),
+                        (list, stats) -> Pair.create(filterForNotify(list), stats)
+                )
+                .observeOn(AndroidSchedulers.mainThread(), false, 1)
+                .subscribe((pair) -> updateForegroundNotify(pair.first, pair.second),
                         (Throwable t) -> Log.e(TAG, "Getting torrents info error: "
                                 + Log.getStackTraceString(t))
                 );
+    }
+
+    private List<TorrentInfo> filterForNotify(List<TorrentInfo> list) throws Throwable {
+        var res = new ArrayList<TorrentInfo>();
+        for (var info : list) {
+            if (itemsFilter.test(info)) {
+                res.add(info);
+            }
+        }
+        res.sort(itemsSorting);
+        return res;
     }
 
     private Disposable getInfoListSingle() {
@@ -490,6 +594,8 @@ public class TorrentService extends Service {
             } else {
                 var stateString = switch (code) {
                     case PAUSED -> getString(R.string.torrent_status_paused);
+                    case QUEUED -> getString(R.string.torrent_status_queued);
+                    case FINISHED -> getString(R.string.torrent_status_finished);
                     case STOPPED -> getString(R.string.torrent_status_stopped);
                     case CHECKING -> getString(R.string.torrent_status_checking);
                     case DOWNLOADING_METADATA ->
@@ -556,7 +662,7 @@ public class TorrentService extends Service {
         foregroundNotify.addAction(
                 new NotificationCompat.Action.Builder(
                         R.drawable.ic_power_settings_new_24px,
-                        getString(R.string.shutdown),
+                        getString(R.string.exit),
                         shutdownPendingIntent
                 ).build()
         );
@@ -568,9 +674,9 @@ public class TorrentService extends Service {
     }
 
     private void initPendingIntents() {
-        Intent shutdownIntent = new Intent(getApplicationContext(), NotificationReceiver.class);
+        Intent shutdownIntent = new Intent(getApplicationContext(), TorrentService.class);
         shutdownIntent.setAction(NotificationReceiver.NOTIFY_ACTION_SHUTDOWN_APP);
-        shutdownPendingIntent = PendingIntent.getBroadcast(getApplicationContext(), 0,
+        shutdownPendingIntent = PendingIntent.getService(getApplicationContext(), 0,
                 shutdownIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 

@@ -23,6 +23,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,19 +33,21 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import org.proninyaroslav.libretorrent.R;
+import org.proninyaroslav.libretorrent.core.model.data.PeerInfo;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsPeersBinding;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsViewModel;
 
-import io.reactivex.rxjava3.core.Flowable;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /*
@@ -53,6 +56,8 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class TorrentDetailsPeersFragment extends Fragment
         implements PeerListAdapter.ClickListener {
+    private static final String TAG = TorrentDetailsPeersFragment.class.getSimpleName();
+
     private static final String TAG_LIST_TRACKER_STATE = "list_tracker_state";
 
     private AppCompatActivity activity;
@@ -63,6 +68,7 @@ public class TorrentDetailsPeersFragment extends Fragment
     /* Save state scrolling */
     private Parcelable listPeerState;
     private final CompositeDisposable disposables = new CompositeDisposable();
+    private Disposable updates;
 
     public static TorrentDetailsPeersFragment newInstance() {
         var fragment = new TorrentDetailsPeersFragment();
@@ -75,13 +81,8 @@ public class TorrentDetailsPeersFragment extends Fragment
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentTorrentDetailsPeersBinding.inflate(inflater, container, false);
 
-        if (Utils.isLargeScreenDevice(activity)) {
-            Utils.applyWindowInsets(binding.peerList,
-                    WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        } else {
-            Utils.applyWindowInsets(binding.peerList,
-                    WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        }
+        Utils.applyWindowInsets(binding.peerList,
+                WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
 
         return binding.getRoot();
     }
@@ -106,7 +107,7 @@ public class TorrentDetailsPeersFragment extends Fragment
     public void onStart() {
         super.onStart();
 
-        subscribeAdapter();
+        disposables.add(subscribe(true));
     }
 
     @Override
@@ -123,19 +124,10 @@ public class TorrentDetailsPeersFragment extends Fragment
         layoutManager = new LinearLayoutManager(activity);
         binding.peerList.setLayoutManager(layoutManager);
         binding.peerList.setEmptyView(binding.emptyViewPeerList);
+        binding.emptyViewPeerList.setText(R.string.loading);
         adapter = new PeerListAdapter(this);
-        /*
-         * A RecyclerView by default creates another copy of the ViewHolder in order to
-         * fade the views into each other. This causes the problem because the old ViewHolder gets
-         * the payload but then the new one doesn't. So needs to explicitly tell it to reuse the old one.
-         */
-        DefaultItemAnimator animator = new DefaultItemAnimator() {
-            @Override
-            public boolean canReuseUpdatedViewHolder(@NonNull RecyclerView.ViewHolder viewHolder) {
-                return true;
-            }
-        };
-        binding.peerList.setItemAnimator(animator);
+        /* Peers come and go all the time. Fading rows in and out left gaps in the list */
+        binding.peerList.setItemAnimator(null);
         binding.peerList.addItemDecoration(Utils.buildListDivider(activity));
         binding.peerList.setAdapter(adapter);
     }
@@ -160,24 +152,57 @@ public class TorrentDetailsPeersFragment extends Fragment
     }
 
     @Override
+    public void onPause() {
+        super.onPause();
+
+        if (updates != null) {
+            updates.dispose();
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
+
+        updates = subscribe(false);
 
         if (listPeerState != null && layoutManager != null) {
             layoutManager.onRestoreInstanceState(listPeerState);
         }
     }
 
-    private void subscribeAdapter() {
-        disposables.add(viewModel.observePeers()
+    /*
+     * The first answer is fetched as soon as the tab exists, even if it isn't open yet. After
+     * that the list is updated while the tab is open, and keeps what it has when it isn't.
+     */
+
+    private Disposable subscribe(boolean onlyOnce) {
+        var items = viewModel.observePeers();
+        return (onlyOnce ? items.take(1) : items)
                 .subscribeOn(Schedulers.io())
-                .flatMapSingle((children) ->
-                        Flowable.fromIterable(children)
-                                .map(PeerItem::new)
-                                .toList()
-                )
+                .map((list) -> list.stream().map(PeerItem::new).collect(Collectors.toList()))
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((children) -> adapter.submitList(children)));
+                .subscribe((list) -> {
+                    binding.emptyViewPeerList.setText(R.string.peer_list_nobody);
+                    adapter.submitList(list);
+                    showSummary(list);
+                }, (e) -> Log.e(TAG, "Unable to get the list", e));
+    }
+
+    /*
+     * Peers that are still being called aren't counted
+     */
+
+    private void showSummary(List<PeerItem> peers) {
+        int connected = 0;
+        int encrypted = 0;
+        for (var peer : peers) {
+            connected += peer.security == PeerInfo.Security.UNKNOWN ? 0 : 1;
+            encrypted += peer.security == PeerInfo.Security.ENCRYPTED ? 1 : 0;
+        }
+        binding.summary.setVisibility(peers.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.summary.setText(getResources()
+                .getQuantityString(R.plurals.peers_summary, connected, connected, encrypted));
     }
 
     @Override

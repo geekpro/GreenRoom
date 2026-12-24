@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- For the checked torrents -->
+    <group android:id="@+id/torrent_actions">
+        <item android:id="@+id/pause_menu"
+            android:title="@string/pause_torrent" />
+        <item android:id="@+id/resume_menu"
+            android:title="@string/resume_torrent" />
+        <item android:id="@+id/priority_menu"
+            android:title="@string/set_priority">
+            <menu>
+                <group android:id="@+id/priority_group"
+                    android:checkableBehavior="single">
+                    <item android:id="@+id/priority_high_menu"
+                        android:title="@string/priority_high" />
+                    <item android:id="@+id/priority_normal_menu"
+                        android:title="@string/priority_normal" />
+                    <item android:id="@+id/priority_low_menu"
+                        android:title="@string/priority_low" />
+                </group>
+            </menu>
+        </item>
+        <item android:id="@+id/force_recheck_menu"
+            android:title="@string/force_recheck_torrent" />
+        <item android:id="@+id/force_announce_menu"
+            android:title="@string/force_announce_torrent" />
+    </group>
+    <item android:id="@+id/exit_menu"
+        android:title="@string/exit_app" />
+</menu>

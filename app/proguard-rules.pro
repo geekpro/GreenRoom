@@ -19,3 +19,9 @@
 -keep class org.libtorrent4j.swig.libtorrent_jni {*;}
 -keep class org.proninyaroslav.libretorrent.** {*;}
 -keep class org.nanohttpd.** {*;}
+
+# SlidingPaneLayout 1.2.0 reports the end of an aborted slide with a null view. The listener in
+# androidx.navigation doesn't use that view, but Kotlin's check of the parameter would crash the app
+-assumenosideeffects class kotlin.jvm.internal.Intrinsics {
+    public static void checkNotNullParameter(java.lang.Object, java.lang.String);
+}

@@ -21,6 +21,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -29,20 +30,13 @@ import androidx.fragment.app.DialogFragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import org.acra.ReportField;
-import org.acra.dialog.CrashReportDialogHelper;
 import org.proninyaroslav.libretorrent.R;
-import org.proninyaroslav.libretorrent.core.utils.Utils;
+import org.proninyaroslav.libretorrent.core.utils.CrashLog;
 import org.proninyaroslav.libretorrent.databinding.DialogErrorBinding;
 
 import java.io.IOException;
 
 public class ErrorReportDialog extends DialogFragment {
-    @Nullable
-    private CrashReportDialogHelper helper;
-    @Nullable
-    private ErrorReportActivity errorReportActivity;
-
     public static ErrorReportDialog newInstance(
             @NonNull String message,
             @Nullable Throwable exception
@@ -58,39 +52,17 @@ public class ErrorReportDialog extends DialogFragment {
         return dialog;
     }
 
-    @Override
-    public void onAttach(@NonNull Context context) {
-        super.onAttach(context);
-
-        if (context instanceof ErrorReportActivity a) {
-            errorReportActivity = a;
-        }
-    }
-
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         super.onCreateDialog(savedInstanceState);
 
-        if (requireActivity() instanceof ErrorReportActivity) {
-            errorReportActivity = (ErrorReportActivity) requireActivity();
-        }
-
-        try {
-            if (errorReportActivity != null) {
-                helper = new CrashReportDialogHelper(errorReportActivity, errorReportActivity.getIntent());
-            }
-        } catch (IllegalArgumentException e) {
-            helper = null;
-        }
-
         var args = ErrorReportDialogArgs.fromBundle(getArguments());
         var exception = args.getException();
-        var stackTrace = exception == null ? getStackTrace(helper) : null;
 
         var inflater = getLayoutInflater();
         DialogErrorBinding binding = DataBindingUtil.inflate(inflater, R.layout.dialog_error, null, false);
-        binding.setStackTrace(exception == null ? stackTrace : Log.getStackTraceString(exception));
+        binding.setStackTrace(Log.getStackTraceString(exception));
 
         initLayoutView(binding);
 
@@ -99,30 +71,18 @@ public class ErrorReportDialog extends DialogFragment {
                 .setTitle(R.string.error)
                 .setMessage(args.getMessage())
                 .setView(binding.getRoot())
-                .setPositiveButton(R.string.report, (dialog, which) -> {
+                .setPositiveButton(R.string.save_error_report, (dialog, which) -> {
                     var e = binding.comment.getText();
-                    String comment = e == null ? null : e.toString();
-                    if (helper != null) {
-                        helper.sendCrash(comment, null);
-                    } else {
-                        Utils.reportError(exception, comment);
-                    }
-                    dismiss();
+                    var context = requireContext().getApplicationContext();
+                    var file = CrashLog.save(context, e == null ? null : e.toString(), exception);
+                    Toast.makeText(context, file == null
+                                            ? context.getString(R.string.error_report_not_saved)
+                                            : context.getString(R.string.error_report_saved, file.getPath()),
+                                    Toast.LENGTH_LONG)
+                            .show();
                 })
                 .setNegativeButton(R.string.cancel, (dialog, which) -> dismiss())
                 .create();
-    }
-
-    @Override
-    public void onDismiss(@NonNull DialogInterface dialog) {
-        super.onDismiss(dialog);
-
-        if (helper != null) {
-            helper.cancelReports();
-            if (errorReportActivity != null) {
-                errorReportActivity.finish();
-            }
-        }
     }
 
     private void initLayoutView(DialogErrorBinding binding) {
@@ -130,14 +90,5 @@ public class ErrorReportDialog extends DialogFragment {
             binding.expandableLayout.toggle();
             binding.expansionHeader.toggleExpand();
         });
-    }
-
-    @Nullable
-    private String getStackTrace(@Nullable CrashReportDialogHelper helper) {
-        try {
-            return helper == null ? null : helper.getReportData().getString(ReportField.STACK_TRACE);
-        } catch (IOException e) {
-            return null;
-        }
     }
 }

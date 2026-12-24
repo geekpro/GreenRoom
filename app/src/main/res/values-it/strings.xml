@@ -418,11 +418,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Avvio automatico</string>
     <string name="pref_autostart_summary">Esegui l\'app dopo l\'avvio del dispositivo.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Solo connessioni illimitate</string>
-    <string name="pref_umnetered_connections_only_summary">Scarica solo su connessioni illimitate (come Wi-Fi o Ethernet).</string>
-    <string name="pref_enable_roaming_title">Roaming</string>
-    <string name="pref_enable_roaming_summary">Scarica solo se il dispositivo non è in roaming.</string>
     <string name="pref_power_management_category">Gestione alimentazione</string>
     <string name="pref_keep_alive_title">Mantieni attivo</string>
     <string name="pref_keep_alive_summary">Lascia l\'app attiva in background. (Si chiuderà quando i download sono completati.)</string>
@@ -506,10 +501,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 ore</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 ore</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 giorno</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Solo su connessioni non a consumo</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Aggiorna solo tramite connessioni illimitate (ad esempio, Wi-Fi o Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Roaming</string>
     <string name="pref_feed_keep_items_time_title">Mantieni articoli</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 giorno</string>
@@ -532,9 +523,6 @@
     <string name="pref_streaming_port">Porta</string>
     <string name="pref_streaming_error">Seleziona una porta o nome host per lo streaming che non sia occupato o sbagliato.</string>
     <!-- About dialog -->
-    <string name="about_title">Informazioni</string>
-    <string name="about_description">Ulteriori informazioni e come aiutare il progetto: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent è un client libre copyleft (&lt;a href=http://www.gnu.org/copyleft/gpl.html&gt;GNU General Public License v3 (GPLv3)&lt;/a&gt; per Android 4+, basato su libreria libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Novità</string>
     <string name="switch_off">Disattivo</string>
     <string name="pref_header_streaming">Streaming</string>
     <string name="without_tags">Senza etichette</string>

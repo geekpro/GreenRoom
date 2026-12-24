@@ -20,69 +20,65 @@
 package org.proninyaroslav.libretorrent.ui.detailtorrent;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
-import androidx.viewpager2.widget.ViewPager2;
 
+import org.proninyaroslav.libretorrent.R;
+import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.AboutFragment;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.TorrentDetailsInfoFragment;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.TorrentDetailsStateFragment;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.files.TorrentsDetailsFilesFragment;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.peers.TorrentDetailsPeersFragment;
-import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.pieces.TorrentDetailsPiecesFragment;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.pages.trackers.TorrentDetailsTrackersFragment;
 
 public class DetailPagerAdapter extends FragmentStateAdapter {
-    @ViewPager2.OffscreenPageLimit
-    public static final int NUM_FRAGMENTS = Page.values().length;
-
     public enum Page {
-        INFO(0),
-        STATE(1),
-        FILES(2),
-        TRACKERS(3),
-        PEERS(4),
-        PIECES(5);
+        STATE(R.string.torrent_state),
+        INFO(R.string.torrent_info),
+        FILES(R.string.torrent_files),
+        TRACKERS(R.string.torrent_trackers),
+        PEERS(R.string.torrent_peers),
+        /* About the app. Also there without a torrent */
+        ABOUT(R.string.about);
 
-        public final int position;
+        @StringRes
+        public final int title;
 
-        Page(int position) {
-            this.position = position;
-        }
-
-        public static Page fromPosition(int position) {
-            var enumValues = Page.class.getEnumConstants();
-            if (enumValues == null) {
-                throw new IllegalArgumentException("Unknown position: " + position);
-            }
-            for (var ev : enumValues) {
-                if (ev.position == position) {
-                    return ev;
-                }
-            }
-            throw new IllegalArgumentException("Unknown position: " + position);
+        Page(@StringRes int title) {
+            this.title = title;
         }
     }
 
-    public DetailPagerAdapter(Fragment fragment) {
+    private final boolean hasTorrent;
+
+    public DetailPagerAdapter(@NonNull Fragment fragment, boolean hasTorrent) {
         super(fragment);
+
+        this.hasTorrent = hasTorrent;
     }
 
     @NonNull
     @Override
     public Fragment createFragment(int position) {
-        var page = Page.fromPosition(position);
+        var page = Page.values()[position];
+        if (page == Page.ABOUT) {
+            return new AboutFragment();
+        }
+        if (!hasTorrent) {
+            return new BlankFragment();
+        }
         return switch (page) {
             case INFO -> TorrentDetailsInfoFragment.newInstance();
-            case STATE -> TorrentDetailsStateFragment.newInstance();
             case FILES -> TorrentsDetailsFilesFragment.newInstance();
             case TRACKERS -> TorrentDetailsTrackersFragment.newInstance();
             case PEERS -> TorrentDetailsPeersFragment.newInstance();
-            case PIECES -> TorrentDetailsPiecesFragment.newInstance();
+            default -> TorrentDetailsStateFragment.newInstance();
         };
     }
 
     @Override
     public int getItemCount() {
-        return NUM_FRAGMENTS;
+        return Page.values().length;
     }
 }

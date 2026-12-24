@@ -127,14 +127,6 @@ public interface SettingsRepository
 
     void customBatteryControlValue(int val);
 
-    boolean unmeteredConnectionsOnly();
-
-    void unmeteredConnectionsOnly(boolean val);
-
-    boolean enableRoaming();
-
-    void enableRoaming(boolean val);
-
     /*
      * Network settings
      */
@@ -371,14 +363,6 @@ public interface SettingsRepository
 
     void refreshFeedsInterval(long val);
 
-    boolean autoRefreshFeedsUnmeteredConnectionsOnly();
-
-    void autoRefreshFeedsUnmeteredConnectionsOnly(boolean val);
-
-    boolean autoRefreshFeedsEnableRoaming();
-
-    void autoRefreshFeedsEnableRoaming(boolean val);
-
     boolean feedStartTorrents();
 
     void feedStartTorrents(boolean val);
@@ -450,4 +434,36 @@ public interface SettingsRepository
     void registerOnSettingsChangeListener(SharedPreferences.OnSharedPreferenceChangeListener listener);
 
     void unregisterOnSettingsChangeListener(SharedPreferences.OnSharedPreferenceChangeListener listener);
+
+    /*
+     * GreenRoom settings
+     */
+
+    int uiRefreshInterval();
+
+    void uiRefreshInterval(int val);
+
+    String tileSize();
+
+    void tileSize(String val);
+
+    boolean showTotalSpeeds();
+
+    void showTotalSpeeds(boolean val);
+
+    boolean requireEncryption();
+
+    void requireEncryption(boolean val);
+
+    boolean stallRecovery();
+
+    void stallRecovery(boolean val);
+
+    boolean removeWhenSeeding();
+
+    void removeWhenSeeding(boolean val);
+
+    int fixedPort();
+
+    void fixedPort(int val);
 }

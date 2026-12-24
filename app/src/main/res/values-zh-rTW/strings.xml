@@ -416,11 +416,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">開機時啟動</string>
     <string name="pref_autostart_summary">裝置開機後自動執行本應用程式。</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">僅限非計量付費網路</string>
-    <string name="pref_umnetered_connections_only_summary">僅透過非計費網路 (如：Wi-Fi 或乙太網路) 下載。</string>
-    <string name="pref_enable_roaming_title">漫遊時允許</string>
-    <string name="pref_enable_roaming_summary">僅在裝置未漫遊時下載。</string>
     <string name="pref_power_management_category">電源管理</string>
     <string name="pref_keep_alive_title">常駐背景執行</string>
     <string name="pref_keep_alive_summary">讓應用程式於背景執行 (「下載完成後結束執行」依舊有效)</string>
@@ -504,10 +499,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 小時</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 小時</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 天</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">僅限非計量付費網路</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">僅透過非計費網路 (如：Wi-Fi 或乙太網路) 重新整理。</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">漫遊時允許</string>
     <string name="pref_feed_keep_items_time_title">保留文章</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 天</string>
@@ -530,9 +521,6 @@
     <string name="pref_streaming_port">連接埠</string>
     <string name="pref_streaming_error">供串流使用的主機名稱或連接埠不正確或忙碌中，請另行選擇。</string>
     <!-- About dialog -->
-    <string name="about_title">關於</string>
-    <string name="about_description">更多資訊與協助此專案：&lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent 是一個無版權的自由 (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) Torrent 用戶端，專為 (版本 4 及以上的) Android 服務。此應用程式使用 libtorrent 程式庫 (Java 版本透過 &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt; 封裝以供)。&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">更新日誌</string>
     <string name="pref_default_trackers_list_summary">追蹤器列表。使用時機如下：
 \n1. 當新增任務時，預設列表將被自動加入至任務列表。
 \n2. 用於取得磁力連結。</string>

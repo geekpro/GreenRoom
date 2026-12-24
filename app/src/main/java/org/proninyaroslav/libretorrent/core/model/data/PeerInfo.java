@@ -44,11 +44,19 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
     public int progress;
     public int downSpeed;
     public int upSpeed;
+    public int security;
 
     public static class ConnectionType {
         public static final int BITTORRENT = 0;
         public static final int WEB = 1;
         public static final int UTP = 2;
+    }
+
+    public static class Security {
+        /* Still connecting */
+        public static final int UNKNOWN = 0;
+        public static final int NOT_ENCRYPTED = 1;
+        public static final int ENCRYPTED = 2;
     }
 
     public PeerInfo(AdvancedPeerInfo peer, TorrentStatus torrentStatus) {
@@ -64,13 +72,18 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
         progress = peer.progressPpm() / 10000;
         downSpeed = peer.downSpeed();
         upSpeed = peer.upSpeed();
+        if (!peer.isConnected()) {
+            security = Security.UNKNOWN;
+        } else {
+            security = peer.isEncrypted() ? Security.ENCRYPTED : Security.NOT_ENCRYPTED;
+        }
     }
 
     public PeerInfo(String ip, String client,
                     long totalDownload, long totalUpload,
                     double relevance, int connectionType,
                     int port, int progress,
-                    int downSpeed, int upSpeed) {
+                    int downSpeed, int upSpeed, int security) {
         super(ip);
 
         this.ip = ip;
@@ -83,6 +96,7 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
         this.progress = progress;
         this.downSpeed = downSpeed;
         this.upSpeed = upSpeed;
+        this.security = security;
     }
 
     public PeerInfo(Parcel source) {
@@ -98,6 +112,7 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
         progress = source.readInt();
         downSpeed = source.readInt();
         upSpeed = source.readInt();
+        security = source.readInt();
     }
 
     private int getConnectionType(AdvancedPeerInfo peer) {
@@ -149,6 +164,7 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
         dest.writeInt(progress);
         dest.writeInt(downSpeed);
         dest.writeInt(upSpeed);
+        dest.writeInt(security);
     }
 
     public static final Parcelable.Creator<PeerInfo> CREATOR =
@@ -183,6 +199,7 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
         result = prime * result + progress;
         result = prime * result + downSpeed;
         result = prime * result + upSpeed;
+        result = prime * result + security;
 
         return result;
     }
@@ -206,7 +223,8 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
                 port == state.port &&
                 progress == state.progress &&
                 downSpeed == state.downSpeed &&
-                upSpeed == state.upSpeed;
+                upSpeed == state.upSpeed &&
+                security == state.security;
     }
 
     @NonNull
@@ -223,6 +241,7 @@ public class PeerInfo extends AbstractInfoParcel<PeerInfo> {
                 ", progress=" + progress +
                 ", downSpeed=" + downSpeed +
                 ", upSpeed=" + upSpeed +
+                ", security=" + security +
                 '}';
     }
 }

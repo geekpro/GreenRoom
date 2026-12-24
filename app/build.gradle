@@ -15,16 +15,18 @@ if (hasKeystoreProperties) {
 android {
     namespace = 'org.proninyaroslav.libretorrent'
     defaultConfig {
-        applicationId 'org.proninyaroslav.libretorrent'
-        minSdkVersion 24
+        applicationId 'app.greenroom.torrent'
+        minSdkVersion 26
         targetSdkVersion 35
         compileSdkVersion 36
         // Version code format: 0000xx0
         // xx - version code
         // trailing zero - auto increment for split ABI
-        versionCode 9000350
+        versionCode 1000200
         // Version format: major.minor.[revision][-some_info]
-        versionName '4.1.1'
+        versionName '1.0.2'
+        // The LibreTorrent version that GreenRoom is based on
+        buildConfigField 'String', 'BASE_VERSION', '"4.1.1"'
         vectorDrawables.useSupportLibrary = true
 
         ndk {
@@ -190,8 +192,6 @@ dependencies {
     implementation libs.rxandroid
 
     /* ACRA */
-    implementation libs.acra.dialog
-    implementation libs.acra.mail
 
     /* libtorrent wrapper */
     implementation libs.libtorrent4j

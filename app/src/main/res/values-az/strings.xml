@@ -418,11 +418,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Avtomatik başlatma</string>
     <string name="pref_autostart_summary">Cihaz başladılanda tətbiqi işlət</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Yalnız wi-fi</string>
-    <string name="pref_umnetered_connections_only_summary">Yalnız Wi-Fi ilə endir</string>
-    <string name="pref_enable_roaming_title">Roaminqi fəallaşdır</string>
-    <string name="pref_enable_roaming_summary">Yalnız cihaz roaminqdə olmayanda endir</string>
     <string name="pref_power_management_category">Enerji idarəetməsi</string>
     <string name="pref_keep_alive_title">Davamlı işlə</string>
     <string name="pref_keep_alive_summary">Fəallaşdırılsa, tətbiqetmə davamlı arxaplanda işləyəcək. Endirmələr tamamlansa da yenə söndürüləcək</string>
@@ -506,10 +501,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 saat</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 saat</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 gün</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Yalnız limitsiz bağlantılar</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Yalnız limitsiz bağlantılarda təzələ (Wi-Fi və ya Ethernet)</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Roaminqi fəallaşdır</string>
     <string name="pref_feed_keep_items_time_title">Məqalələri saxla</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 gün</string>
@@ -532,9 +523,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">Yayım üçün məşğul və ya yanlış olmayan bir port və ya host adı seçin.</string>
     <!-- About dialog -->
-    <string name="about_title">Haqqında</string>
-    <string name="about_description">Daha çox məlumat və həmçinin layihəyə necə kömək etmək oalr: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent, libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) kitabxanasına əsaslanan&lt;br&gt;&lt;br&gt; Android 4+ üçün copylefted libre (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) torrent müştərisidir.</string>
-    <string name="about_changelog">Dəyişiklik jurnalı</string>
     <string name="external_storage_name" formatted="false">Xarici anbar %1$d</string>
     <string name="internal_storage_name">Daxili anbar</string>
     <string name="without_tags">Etiketsiz</string>

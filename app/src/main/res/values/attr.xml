@@ -50,4 +50,8 @@
             <enum name="visible" value="3"/>
         </attr>
     </declare-styleable>
+    <declare-styleable name="TorrentStatusLine">
+        <attr name="statusTextStyle" format="reference" />
+        <attr name="speedTextStyle" format="reference" />
+    </declare-styleable>
 </resources>

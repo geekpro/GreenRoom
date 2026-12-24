@@ -351,11 +351,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">البدء تلقائي</string>
     <string name="pref_autostart_summary">قم بتشغيل التطبيق عند بدء تشغيل الجهاز.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">فقط الاتصالات غير المحسوبة</string>
-    <string name="pref_umnetered_connections_only_summary">التنزيل فقط عبر اتصالات غير محدودة (على سبيل المثال ، Wi-Fi أو Ethernet).</string>
-    <string name="pref_enable_roaming_title">تمكين التجوال</string>
-    <string name="pref_enable_roaming_summary">قم بالتنزيل فقط إذا كان الجهاز لا يتجول.</string>
     <string name="pref_keep_alive_summary">في حالة التمكين ، سيظل التطبيق قيد التشغيل في الخلفية. (لا يزال يراعى إغلاق التطبيق عند انتهاء جميع التنزيلات.)</string>
     <string name="pref_shutdown_downloads_complete_title">ايقاف التشغيل عند اكتمال التنزيلات</string>
     <string name="pref_shutdown_downloads_complete_summary">في حالة التمكين ، سيتم ايقاف التشغيل عند اكتمال جميع التنزيلات.</string>
@@ -418,10 +413,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 ساعات</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 ساعة</string>
     <string name="pref_feed_refresh_intervals_entries_6">يوم واحد</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">فقط على الاتصالات غير المقننة</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">قم بالتحديث فقط على الاتصالات التي لا تتضمن حصة نسبية (على سبيل المثال Wi-Fi أو Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">التجوال</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">يوم 1</string>
     <string name="pref_feed_keep_items_time_entries_1">2 أيام</string>
@@ -442,8 +433,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">حدد منفذا أو اسم مضيف للبث غير مشغول أو غير صحيح.</string>
     <!-- About dialog -->
-    <string name="about_title">حول التطبيق</string>
-    <string name="about_description">لمزيد من المعلومات او لمساعدة المشروع: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrentهو برمجية حرة متروكة الحقوق (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) عميل تورنت لـ Android 4+, مبني على libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
     <string name="feed_do_not_download_immediately">لا تقم بالتنزيل مباشرة</string>
     <string name="feeds_backup_selection_dialog_title">اختر ملف النسخ الاحتياطي</string>
     <string name="feed_item_open_article_url">فتح المقال</string>
@@ -569,7 +558,6 @@
     <string name="pref_foreground_notify_combined_pause_button_title">زر الإيقاف المؤقت المدمج</string>
     <string name="pref_foreground_notify_status_filter_entries_0">الجميع</string>
     <string name="pref_foreground_notify_sorting_entries_4">الحجم (أصغر أولا)</string>
-    <string name="about_changelog">سجل التغيير</string>
     <string name="pref_foreground_notification_category">إعدادات الاشعار المقدمة</string>
     <string name="pref_foreground_notify_status_filter_entries_4">خطأ</string>
     <string name="pref_foreground_notify_sorting">الفرز</string>

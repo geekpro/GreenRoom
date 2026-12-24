@@ -58,6 +58,23 @@ public class TorrentInfo extends AbstractInfoParcel<TorrentInfo> {
     public Priority[] filePriorities = new Priority[0];
     public List<TagInfo> tags;
     public boolean firstLastPiecePriority = false;
+    /* No progress for some time. See StallRecovery */
+    public boolean stalled = false;
+    /* Its turn to be checked hasn't come yet */
+    public boolean waitingForCheck = false;
+    @NonNull
+    public PeerSearch peerSearch = PeerSearch.NONE;
+    /* 1 is high, 0 is normal, -1 is low */
+    public int priority = 0;
+
+    public enum PeerSearch {
+        NONE,
+        SEARCHING,
+        PEERS_FOUND,
+        NO_PEERS,
+        /* No tracker answered */
+        NO_ANSWER
+    }
 
     public TorrentInfo(@NonNull String torrentId) {
         super(torrentId);
@@ -145,6 +162,23 @@ public class TorrentInfo extends AbstractInfoParcel<TorrentInfo> {
         tags = new ArrayList<>();
         source.readTypedList(tags, TagInfo.CREATOR);
         firstLastPiecePriority = source.readByte() != 0;
+        stalled = source.readByte() != 0;
+        waitingForCheck = source.readByte() != 0;
+        peerSearch = PeerSearch.values()[source.readInt()];
+        priority = source.readInt();
+    }
+
+    /*
+     * All wanted files are downloaded. A torrent that is being checked again or could not
+     * be loaded is not completed: it is not known what it has.
+     */
+
+    public boolean isCompleted() {
+        return stateCode == TorrentStateCode.SEEDING || stateCode == TorrentStateCode.FINISHED;
+    }
+
+    public boolean isPaused() {
+        return stateCode == TorrentStateCode.PAUSED || stateCode == TorrentStateCode.FINISHED;
     }
 
     @Override
@@ -174,6 +208,10 @@ public class TorrentInfo extends AbstractInfoParcel<TorrentInfo> {
         dest.writeArray(filePriorities);
         dest.writeTypedList(tags);
         dest.writeByte((byte) (firstLastPiecePriority ? 1 : 0));
+        dest.writeByte((byte) (stalled ? 1 : 0));
+        dest.writeByte((byte) (waitingForCheck ? 1 : 0));
+        dest.writeInt(peerSearch.ordinal());
+        dest.writeInt(priority);
     }
 
     public static final Parcelable.Creator<TorrentInfo> CREATOR = new Parcelable.Creator<>() {
@@ -215,6 +253,10 @@ public class TorrentInfo extends AbstractInfoParcel<TorrentInfo> {
         result = prime * result + Arrays.hashCode(filePriorities);
         result = prime * result + tags.hashCode();
         result = prime * result + (firstLastPiecePriority ? 1 : 0);
+        result = prime * result + (stalled ? 1 : 0);
+        result = prime * result + (waitingForCheck ? 1 : 0);
+        result = prime * result + peerSearch.hashCode();
+        result = prime * result + priority;
 
         return result;
     }
@@ -242,10 +284,14 @@ public class TorrentInfo extends AbstractInfoParcel<TorrentInfo> {
                 dateAdded == info.dateAdded &&
                 totalPeers == info.totalPeers &&
                 peers == info.peers &&
-                (error == null || error.equals(info.error)) &&
+                Objects.equals(error, info.error) &&
                 sequentialDownload == info.sequentialDownload &&
                 Arrays.equals(filePriorities, info.filePriorities) &&
                 firstLastPiecePriority == info.firstLastPiecePriority &&
+                stalled == info.stalled &&
+                waitingForCheck == info.waitingForCheck &&
+                peerSearch == info.peerSearch &&
+                priority == info.priority &&
                 tags.equals(info.tags));
     }
 
@@ -271,6 +317,7 @@ public class TorrentInfo extends AbstractInfoParcel<TorrentInfo> {
                 ", filePriorities=" + Arrays.toString(filePriorities) +
                 ", tags=" + tags +
                 ", firstLastPiecePriority=" + firstLastPiecePriority +
+                ", stalled=" + stalled +
                 '}';
     }
 }

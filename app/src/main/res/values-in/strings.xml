@@ -420,11 +420,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Mulai otomatis</string>
     <string name="pref_autostart_summary">Mulai aplikasi setelah menyalakan perangkat.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Hanya koneksi yang tidak dibatasi</string>
-    <string name="pref_umnetered_connections_only_summary">Hanya unduh melalui koneksi yang tidak dibatasi (contoh, Wi-Fi atau Ethernet).</string>
-    <string name="pref_enable_roaming_title">Jelajah</string>
-    <string name="pref_enable_roaming_summary">Hanya unduh saat perangkat tidak dalam roaming.</string>
     <string name="pref_power_management_category">Pengelolaan daya</string>
     <string name="pref_keep_alive_title">Tetap jalankan</string>
     <string name="pref_keep_alive_summary">Biarkan aplikasi berjalan di latar belakang. (Menutup aplikasi saat semua unduhan selesai)</string>
@@ -508,10 +503,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 jam</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 jam</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 hari</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Hanya koneksi yang tidak dibatasi</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Hanya segarkan melalui koneksi yang tidak dibatasi (contoh, Wi-Fi atau Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Jelajah</string>
     <string name="pref_feed_keep_items_time_title">Tetap jaga artikel</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 hari</string>
@@ -534,9 +525,6 @@
     <string name="pref_streaming_port">Porta</string>
     <string name="pref_streaming_error">Pilih port atau nama host yang tidak sibuk atau tidak salah untuk streaming.</string>
     <!-- About dialog -->
-    <string name="about_title">Tentang</string>
-    <string name="about_description">Informasi lebih lanjut dan bagaimana membantu bantu proyek: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent adalah libre yang dihakcipta (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) klien torrent untuk Android 4+, berdasarkan libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Catatan perubahan</string>
     <string name="pref_header_streaming">streaming</string>
     <string name="torrent_peers">Peer</string>
     <string name="drawer_sorting_peers">Popularitas</string>

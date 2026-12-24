@@ -43,15 +43,12 @@ import com.google.android.material.snackbar.Snackbar;
 import org.apache.commons.lang3.ArrayUtils;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.exception.UnknownUriException;
-import org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo;
 import org.proninyaroslav.libretorrent.core.system.SystemFacadeHelper;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentAddTorrentInfoBinding;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerConfig;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerFragment;
-import org.proninyaroslav.libretorrent.ui.tag.SelectTagDialog;
-import org.proninyaroslav.libretorrent.ui.tag.TorrentTagChip;
 
 import java.util.List;
 
@@ -66,7 +63,6 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 public class AddTorrentInfoFragment extends Fragment {
     private static final String TAG = AddTorrentInfoFragment.class.getSimpleName();
 
-    private static final String KEY_SELECT_TAG_DIALOG_REQUEST = TAG + "_select_tag_dialog";
     private static final String KEY_CHOOSE_DIRECTORY_DIALOG_REQUEST = TAG + "_choose_directory_dialog";
 
     private AppCompatActivity activity;
@@ -94,22 +90,7 @@ public class AddTorrentInfoFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setSelectTagDialogListener();
         setChooseFolderDialogListener();
-    }
-
-    private void setSelectTagDialogListener() {
-        requireParentFragment().getParentFragmentManager().setFragmentResultListener(
-                KEY_SELECT_TAG_DIALOG_REQUEST,
-                this,
-                (requestKey, result) -> {
-                    TagInfo tag = result.getParcelable(SelectTagDialog.KEY_RESULT_TAG);
-                    if (tag == null) {
-                        return;
-                    }
-                    viewModel.addTorrentTag(tag);
-                }
-        );
     }
 
     private void setChooseFolderDialogListener() {
@@ -127,7 +108,7 @@ public class AddTorrentInfoFragment extends Fragment {
                                 activity,
                                 binding.coordinatorLayout,
                                 getString(R.string.unable_to_open_folder),
-                                Snackbar.LENGTH_SHORT
+                                Utils.MESSAGE_TIME
                         ).show();
                     } else {
                         viewModel.mutableParams.getDirPath().set(uri);
@@ -168,14 +149,12 @@ public class AddTorrentInfoFragment extends Fragment {
                 checkNameField(s);
             }
         });
-        binding.addTagButton.setOnClickListener((v) -> addTag());
     }
 
     @Override
     public void onStart() {
         super.onStart();
 
-        subscribeTags();
     }
 
     @Override
@@ -183,27 +162,6 @@ public class AddTorrentInfoFragment extends Fragment {
         super.onStop();
 
         disposables.clear();
-    }
-
-    private void subscribeTags() {
-        disposables.add(viewModel.observeTags()
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((tags) -> {
-                    binding.emptyTagsPlaceholder.setVisibility(
-                            tags.isEmpty() ? View.VISIBLE : View.GONE
-                    );
-                    addTagChips(tags);
-                })
-        );
-    }
-
-    private void addTagChips(List<TagInfo> tags) {
-        binding.tagsChipGroup.removeAllViews();
-        for (var tag : tags) {
-            var chip = new TorrentTagChip(activity, tag);
-            chip.setOnCloseIconClickListener((v) -> viewModel.removeTorrentTag(tag));
-            binding.tagsChipGroup.addView(chip);
-        }
     }
 
     private void showChooseDirDialog() {
@@ -238,17 +196,5 @@ public class AddTorrentInfoFragment extends Fragment {
             binding.layoutName.setErrorEnabled(false);
             binding.layoutName.setError(null);
         }
-    }
-
-    private void addTag() {
-        var ids = viewModel.getCurrentTorrentTags()
-                .stream()
-                .map((tag) -> tag.id)
-                .toList();
-        var action = AddTorrentFragmentDirections.actionSelectTagDialog(
-                ArrayUtils.toPrimitive(ids.toArray(new Long[0])),
-                KEY_SELECT_TAG_DIALOG_REQUEST
-        );
-        NavHostFragment.findNavController(this).navigate(action);
     }
 }

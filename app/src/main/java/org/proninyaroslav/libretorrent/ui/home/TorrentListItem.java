@@ -54,6 +54,10 @@ public class TorrentListItem extends TorrentInfo {
                 state.tags,
                 state.firstLastPiecePriority
         );
+        stalled = state.stalled;
+        waitingForCheck = state.waitingForCheck;
+        peerSearch = state.peerSearch;
+        priority = state.priority;
     }
 
     @Override

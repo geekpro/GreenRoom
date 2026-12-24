@@ -31,6 +31,13 @@
             android:id="@+id/action_error_report_dialog"
             app:destination="@id/errorReportDialog" />
         <action
+            android:id="@+id/action_open_settings"
+            app:destination="@id/settingsFragment"
+            app:enterAnim="?attr/navEnterAnim"
+            app:exitAnim="?attr/navExitAnim"
+            app:popEnterAnim="?attr/navPopEnterAnim"
+            app:popExitAnim="?attr/navPopExitAnim" />
+        <action
             android:id="@+id/action_create_torrent"
             app:destination="@id/createTorrentFragment"
             app:enterAnim="?attr/navEnterAnim"
@@ -46,6 +53,18 @@
             app:popExitAnim="?attr/navPopExitAnim" />
         <action
             android:id="@+id/action_save_file_choose_dialog"
+            app:destination="@id/fileManagerFragment"
+            app:enterAnim="?attr/navEnterAnim"
+            app:exitAnim="?attr/navExitAnim"
+            app:popEnterAnim="?attr/navPopEnterAnim"
+            app:popExitAnim="?attr/navPopExitAnim" />
+    </fragment>
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="org.proninyaroslav.libretorrent.ui.settings.SettingsFragment"
+        android:label="SettingsFragment">
+        <action
+            android:id="@+id/action_choose_folder"
             app:destination="@id/fileManagerFragment"
             app:enterAnim="?attr/navEnterAnim"
             app:exitAnim="?attr/navExitAnim"
@@ -90,9 +109,6 @@
         <argument
             android:name="uri"
             app:argType="android.net.Uri" />
-        <action
-            android:id="@+id/action_select_tag_dialog"
-            app:destination="@id/selectTagDialog" />
         <action
             android:id="@+id/action_choose_directory_dialog"
             app:destination="@id/fileManagerFragment"
@@ -165,26 +181,4 @@
                 app:nullable="true" />
         </action>
     </fragment>
-    <dialog
-        android:id="@+id/selectTagDialog"
-        android:name="org.proninyaroslav.libretorrent.ui.tag.SelectTagDialog"
-        android:label="SelectTagDialog"
-        tools:layout="@layout/dialog_select_tag">
-        <argument
-            android:name="exclude_tags_id"
-            app:argType="long[]" />
-        <action
-            android:id="@+id/action_add_tag_dialog"
-            app:destination="@id/tag_nav">
-            <argument
-                android:name="tag"
-                android:defaultValue="@null"
-                app:argType="org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo"
-                app:nullable="true" />
-        </action>
-        <argument
-            android:name="fragment_request_key"
-            app:argType="string" />
-    </dialog>
-    <include app:graph="@navigation/tag_graph" />
 </navigation>

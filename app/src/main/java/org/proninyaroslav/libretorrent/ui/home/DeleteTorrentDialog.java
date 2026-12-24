@@ -21,78 +21,61 @@ package org.proninyaroslav.libretorrent.ui.home;
 
 import android.app.Dialog;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.databinding.DialogDeleteTorrentBinding;
 
-public class DeleteTorrentDialog extends DialogFragment {
-    public enum Result {
-        DELETE,
-        DELETE_WITH_FILES,
-        CANCEL,
-    }
+/*
+ * Asks what to do with torrents that are not completely downloaded yet.
+ * Completed torrents are removed without this dialog and always keep their files.
+ */
 
-    public static final String KEY_RESULT_VALUE = "value";
+public class DeleteTorrentDialog extends DialogFragment {
+    /* Not set if the dialog was cancelled */
+    public static final String KEY_RESULT_IDS = "ids";
+    public static final String KEY_RESULT_DELETE_DATA = "delete_data";
 
     private DialogDeleteTorrentBinding binding;
-    private String requestKey;
-    private SharedPreferences pref;
+    private DeleteTorrentDialogArgs args;
 
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
-        var args = DeleteTorrentDialogArgs.fromBundle(getArguments());
-        requestKey = args.getFragmentRequestKey();
+        args = DeleteTorrentDialogArgs.fromBundle(getArguments());
+        /* The option is always off at first and is never remembered */
         binding = DialogDeleteTorrentBinding.inflate(getLayoutInflater(), null, false);
-        pref = PreferenceManager.getDefaultSharedPreferences(requireContext());
-        binding.deleteWithDownloadedFiles.setChecked(
-                pref.getBoolean(
-                        getString(R.string.delete_torrent_dialog_delete_with_downloaded_files),
-                        false
-                )
-        );
 
-        var builder = new MaterialAlertDialogBuilder(requireActivity())
+        int count = args.getIds().length;
+        int completedCount = args.getCompletedCount();
+        String message = count == 1 && args.getName() != null
+                ? getString(R.string.remove_unfinished_one, args.getName())
+                : getResources().getQuantityString(R.plurals.remove_unfinished_many, count, count);
+        if (completedCount > 0) {
+            message += "\n\n" + getResources().getQuantityString(
+                    R.plurals.remove_mixed_note, completedCount, completedCount);
+        }
+
+        return new MaterialAlertDialogBuilder(requireActivity())
                 .setIcon(R.drawable.ic_delete_24px)
-                .setTitle(R.string.deleting)
-                .setMessage(args.getTorrentCount() > 1
-                        ? R.string.delete_selected_torrents
-                        : R.string.delete_selected_torrent)
+                .setTitle(R.string.remove_unfinished_title)
+                .setMessage(message)
                 .setView(binding.getRoot())
-                .setPositiveButton(R.string.ok, this::onClick)
-                .setNegativeButton(R.string.cancel, this::onClick);
-
-        return builder.create();
+                .setPositiveButton(R.string.remove, this::onRemove)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
     }
 
-    private void onClick(DialogInterface dialog, int which) {
-        pref.edit()
-                .putBoolean(
-                        getString(R.string.delete_torrent_dialog_delete_with_downloaded_files),
-                        binding.deleteWithDownloadedFiles.isChecked()
-                )
-                .apply();
-
+    private void onRemove(DialogInterface dialog, int which) {
         var bundle = new Bundle();
-        switch (which) {
-            case Dialog.BUTTON_POSITIVE -> bundle.putSerializable(
-                    KEY_RESULT_VALUE,
-                    binding.deleteWithDownloadedFiles.isChecked()
-                            ? Result.DELETE_WITH_FILES
-                            : Result.DELETE
-            );
-            case Dialog.BUTTON_NEGATIVE -> bundle.putSerializable(KEY_RESULT_VALUE, Result.CANCEL);
-        }
-        getParentFragmentManager().setFragmentResult(requestKey, bundle);
-        dismiss();
+        bundle.putStringArray(KEY_RESULT_IDS, args.getIds());
+        bundle.putBoolean(KEY_RESULT_DELETE_DATA, binding.deleteDownloadedData.isChecked());
+        getParentFragmentManager().setFragmentResult(args.getFragmentRequestKey(), bundle);
     }
 }

@@ -266,7 +266,6 @@
     <string name="pref_feed_refresh_intervals_entries_1">30 minutter</string>
     <string name="pref_feed_refresh_intervals_entries_2">1 time</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 dag</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Roaming</string>
     <string name="pref_feed_keep_items_time_title">Behold artikler</string>
     <string name="pref_feed_keep_items_time_entries_1">2 dage</string>
     <string name="pref_feed_keep_items_time_entries_2">4 dage</string>
@@ -274,7 +273,6 @@
     <string name="pref_feed_keep_items_time_entries_7">3 måneder</string>
     <string name="pref_feed_keep_items_time_entries_8">Ubestemt tid</string>
     <string name="pref_feed_remove_duplicates_title">Ingen kopiering</string>
-    <string name="about_changelog">Changelog</string>
     <string name="free_space">%1$s gratis</string>
     <string name="pref_enable_dht_title">DHT</string>
     <string name="pref_proxy_type_title">Proxy type</string>
@@ -287,12 +285,10 @@
     <string name="skip_files">Skip files</string>
     <string name="feed_item_url_not_found">URL ikke fundet</string>
     <string name="piece_size_entries_12">32 MiB</string>
-    <string name="pref_enable_roaming_title">Roaming</string>
     <string name="pref_power_management_category">Strømindstillinger</string>
     <string name="pref_feed_refresh_intervals_entries_3">2 timer</string>
     <string name="pref_streaming_enable_title">Streaming</string>
     <string name="pref_feed_start_torrents_title">Auto-start torrents</string>
-    <string name="about_title">Om</string>
     <string name="torrent_hash_sum">Checksum</string>
     <string name="journal_started_recording">Optagelse begyndt</string>
     <string name="piece_size_entries_3">64 KiB</string>

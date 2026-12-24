@@ -54,8 +54,6 @@
     <string name="close_navigation_drawer">Sulje navigaatiovetolaatikko</string>
     <string name="open_navigation_drawer">Avaa navigaatiovetolaatikko</string>
     <string name="foreground_notification">Etualan ilmoitus</string>
-    <string name="about_description">Lisätietoa projektissa auttamiseen: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent on copyleft libre (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) -torrent-asiakasohjelma (Android 4+), joka perustuu libtorrentiin (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_title">Tietoja</string>
     <string name="pref_streaming_error">Valitse portti tai isäntänimi suoratoistoon, joka ei ole ruuhkainen tai epäkelpo.</string>
     <string name="pref_streaming_port">Portti</string>
     <string name="pref_streaming_hostname">Isäntänimi</string>
@@ -65,9 +63,6 @@
     <string name="pref_feed_remove_duplicates_title">Ei duplikointia</string>
     <string name="pref_feed_start_torrents_title">Käynnistä automaattisesti torrentit</string>
     <string name="pref_feed_keep_items_time_title">Pidä artikkelit</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Verkkovierailu</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Virkistä vain yhteydet, joissa ei ole kiintiötä (esim. Wi-Fi ja Ethernet).</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Vain rajoittamattoman kulutuksen verkossa</string>
     <string name="pref_feed_refresh_interval_title">Virkistysväli</string>
     <string name="pref_feed_auto_refresh_summary">Virkistä kanavat ajoittain taustalla.</string>
     <string name="pref_feed_auto_refresh_title">Virkistä kanavat automaattisesti</string>
@@ -102,7 +97,6 @@
     <string name="pref_port_range_start_title">Aloita</string>
     <string name="pref_use_random_port_summarty">Asettaa aloitusportin sattumanvaraisesti väliltä [%1$d, %2$d] ja lopetusportin kuten ensimmäinen + 10.</string>
     <string name="pref_use_random_port_title">Käytä satunnaista porttia</string>
-    <string name="about_changelog">Muutosloki</string>
     <string name="pref_battery_control_summary">Keskeyttää kaikki torrentit, jos akun varaustaso laskee alle %1$d %%. (Rajaa ei sovelleta latauksen aikana.)</string>
     <string name="pref_custom_battery_control_title">Mukautettu akkuprosentti</string>
     <string name="pref_battery_control_title">Virransäätö</string>
@@ -115,10 +109,6 @@
     <string name="pref_keep_alive_summary">Jättää sovelluksen päälle taustalle. (Tottelee silti sovelluksen sulkemista, kun kaikki tallennukset ovat valmiita.)</string>
     <string name="pref_keep_alive_title">Pidä päällä</string>
     <string name="pref_power_management_category">Virranhallinta</string>
-    <string name="pref_enable_roaming_summary">Tallenna vain, jos laite ei ole roaming-tilassa.</string>
-    <string name="pref_enable_roaming_title">Verkkovierailu</string>
-    <string name="pref_umnetered_connections_only_summary">Käytä vain yhteyksiä ilman kiintiötä (esim. Wi-Fi tai Ethernet).</string>
-    <string name="pref_umnetered_connections_only_title">Vain kiinteähintaiset verkkoyhteydet</string>
     <string name="pref_autostart_summary">Suorita sovellus laitteen käynnistyksen yhteydessä.</string>
     <string name="pref_autostart_title">Automaattikäynnistys</string>
     <string name="pref_torrent_queueing_category">Torrentin jonottaminen</string>

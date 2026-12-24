@@ -75,13 +75,11 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         static final boolean autostart = false;
         static final boolean keepAlive = true;
         static final boolean shutdownDownloadsComplete = false;
-        static final boolean cpuDoNotSleep = false;
+        static final boolean cpuDoNotSleep = true;
         static final boolean onlyCharging = false;
         static final boolean batteryControl = false;
         static final boolean customBatteryControl = false;
         static final int customBatteryControlValue = Utils.getDefaultBatteryLowLevel();
-        static final boolean unmeteredConnectionsOnly = false;
-        static final boolean enableRoaming = true;
         static final String defaultTrackersList = "";
         /* Network settings */
         static final int portRangeFirst = SessionSettings.DEFAULT_PORT_RANGE_FIRST;
@@ -117,7 +115,7 @@ public class SettingsRepositoryImpl implements SettingsRepository {
             return "file://" + SystemFacadeHelper.getFileSystemFacade(context).getDefaultDownloadPath();
         }
 
-        static final boolean saveTorrentFiles = false;
+        static final boolean saveTorrentFiles = true;
 
         static String saveTorrentFilesIn(@NonNull Context context) {
             return "file://" + SystemFacadeHelper.getFileSystemFacade(context).getDefaultDownloadPath();
@@ -135,14 +133,14 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         static final boolean seedingOutgoingConnections = SessionSettings.DEFAULT_SEEDING_OUTGOING_CONNECTIONS;
         /* Limitations settings */
         static final int maxDownloadSpeedLimit = SessionSettings.DEFAULT_DOWNLOAD_RATE_LIMIT;
-        static final int maxUploadSpeedLimit = SessionSettings.DEFAULT_UPLOAD_RATE_LIMIT;
+        static final int maxUploadSpeedLimit = 25 * SessionSettings.KB;
         static final int maxConnections = SessionSettings.DEFAULT_CONNECTIONS_LIMIT;
         static final int maxConnectionsPerTorrent = SessionSettings.DEFAULT_CONNECTIONS_LIMIT_PER_TORRENT;
         static final int maxUploadsPerTorrent = SessionSettings.DEFAULT_UPLOADS_LIMIT_PER_TORRENT;
         static final int maxActiveUploads = SessionSettings.DEFAULT_ACTIVE_SEEDS;
         static final int maxActiveDownloads = SessionSettings.DEFAULT_ACTIVE_DOWNLOADS;
         static final int maxActiveTorrents = SessionSettings.DEFAULT_ACTIVE_LIMIT;
-        static final boolean autoManage = false;
+        static final boolean autoManage = true;
         /* Proxy settings */
         static final int proxyType = SessionSettings.DEFAULT_PROXY_TYPE.value();
         static final String proxyAddress = SessionSettings.DEFAULT_PROXY_ADDRESS;
@@ -164,12 +162,10 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         static final long feedItemKeepTime = 4 * 86400000L; /* 4 days */
         static final boolean autoRefreshFeeds = false;
         static final long refreshFeedsInterval = 2 * 3600000L; /* 2 hours */
-        static final boolean autoRefreshFeedsUnmeteredConnectionsOnly = false;
-        static final boolean autoRefreshFeedsEnableRoaming = true;
         static final boolean feedStartTorrents = true;
         static final boolean feedRemoveDuplicates = true;
         /* Streaming settings */
-        static final boolean enableStreaming = true;
+        static final boolean enableStreaming = false;
         static final String streamingHostname = "127.0.0.1";
         static final int streamingPort = 8800;
         /* Logging settings */
@@ -180,6 +176,15 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         static final boolean logPeerFilter = SessionSettings.DEFAULT_LOG_PEER_FILTER;
         static final boolean logPortmapFilter = SessionSettings.DEFAULT_LOG_PORTMAP_FILTER;
         static final boolean logTorrentFilter = SessionSettings.DEFAULT_LOG_TORRENT_FILTER;
+
+        /* GreenRoom settings */
+        static final int uiRefreshInterval = 2000; /* ms */
+        static final String tileSize = "normal";
+        static final boolean requireEncryption = false;
+        static final boolean stallRecovery = true;
+        static final boolean removeWhenSeeding = false;
+        /* 0 means not chosen yet */
+        static final int fixedPort = 0;
 
         static final boolean askManageAllFilesPermission = true;
         static final boolean showManageAllFilesWarningDialog = true;
@@ -221,12 +226,13 @@ public class SettingsRepositoryImpl implements SettingsRepository {
                         pref.unregisterOnSharedPreferenceChangeListener(listener)));
             }
 
-        }, BackpressureStrategy.LATEST);
+        }, BackpressureStrategy.BUFFER);
     }
 
     @Override
     public SessionSettings readSessionSettings() {
         SessionSettings settings = new SessionSettings();
+        settings.downloadRateLimit = maxDownloadSpeedLimit();
         settings.uploadRateLimit = maxUploadSpeedLimit();
         settings.connectionsLimit = maxConnections();
         settings.connectionsLimitPerTorrent = maxConnectionsPerTorrent();
@@ -234,15 +240,18 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         settings.activeDownloads = maxActiveDownloads();
         settings.activeSeeds = maxActiveUploads();
         settings.activeLimit = maxActiveTorrents();
-        settings.portRangeFirst = portRangeFirst();
-        settings.portRangeSecond = portRangeSecond();
+        settings.portRangeFirst = fixedPort();
+        settings.portRangeSecond = fixedPort();
         settings.dhtEnabled = enableDht();
         settings.lsdEnabled = enableLsd();
         settings.utpEnabled = enableUtp();
         settings.upnpEnabled = enableUpnp();
         settings.natPmpEnabled = enableNatPmp();
-        settings.encryptModeIncoming = SessionSettings.EncryptMode.fromValue(encryptInConnectionsMode());
-        settings.encryptModeOutcoming = SessionSettings.EncryptMode.fromValue(encryptOutConnectionsMode());
+        var encryption = requireEncryption()
+                ? SessionSettings.EncryptMode.FORCED
+                : SessionSettings.EncryptMode.ENABLED;
+        settings.encryptModeIncoming = encryption;
+        settings.encryptModeOutcoming = encryption;
         settings.autoManaged = autoManage();
         settings.anonymousMode = anonymousMode();
         settings.seedingOutgoingConnections = seedingOutgoingConnections();
@@ -572,32 +581,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     public void customBatteryControlValue(int val) {
         pref.edit()
                 .putInt(appContext.getString(R.string.pref_key_custom_battery_control_value), val)
-                .apply();
-    }
-
-    @Override
-    public boolean unmeteredConnectionsOnly() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_unmetered_connections_only),
-                Default.unmeteredConnectionsOnly);
-    }
-
-    @Override
-    public void unmeteredConnectionsOnly(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_unmetered_connections_only), val)
-                .apply();
-    }
-
-    @Override
-    public boolean enableRoaming() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_enable_roaming),
-                Default.enableRoaming);
-    }
-
-    @Override
-    public void enableRoaming(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_enable_roaming), val)
                 .apply();
     }
 
@@ -1291,32 +1274,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     }
 
     @Override
-    public boolean autoRefreshFeedsUnmeteredConnectionsOnly() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_feed_auto_refresh_unmetered_connections_only),
-                Default.autoRefreshFeedsUnmeteredConnectionsOnly);
-    }
-
-    @Override
-    public void autoRefreshFeedsUnmeteredConnectionsOnly(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_feed_auto_refresh_unmetered_connections_only), val)
-                .apply();
-    }
-
-    @Override
-    public boolean autoRefreshFeedsEnableRoaming() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_feed_auto_refresh_enable_roaming),
-                Default.autoRefreshFeedsEnableRoaming);
-    }
-
-    @Override
-    public void autoRefreshFeedsEnableRoaming(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_feed_auto_refresh_enable_roaming), val)
-                .apply();
-    }
-
-    @Override
     public boolean feedStartTorrents() {
         return pref.getBoolean(appContext.getString(R.string.pref_key_feed_start_torrents),
                 Default.feedStartTorrents);
@@ -1523,4 +1480,86 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         pref.unregisterOnSharedPreferenceChangeListener(listener);
     }
 
+
+    @Override
+    public int uiRefreshInterval() {
+        return Math.max(500, pref.getInt(appContext.getString(R.string.pref_key_ui_refresh_interval), Default.uiRefreshInterval));
+    }
+
+    @Override
+    public void uiRefreshInterval(int val) {
+        pref.edit()
+                .putInt(appContext.getString(R.string.pref_key_ui_refresh_interval), val)
+                .apply();
+    }
+
+    @Override
+    public String tileSize() {
+        return pref.getString(appContext.getString(R.string.pref_key_tile_size), Default.tileSize);
+    }
+
+    @Override
+    public void tileSize(String val) {
+        pref.edit()
+                .putString(appContext.getString(R.string.pref_key_tile_size), val)
+                .apply();
+    }
+
+    @Override
+    public boolean showTotalSpeeds() {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_show_total_speeds), true);
+    }
+
+    @Override
+    public void showTotalSpeeds(boolean val) {
+        pref.edit().putBoolean(appContext.getString(R.string.pref_key_show_total_speeds), val).apply();
+    }
+
+    @Override
+    public boolean requireEncryption() {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_require_encryption), Default.requireEncryption);
+    }
+
+    @Override
+    public void requireEncryption(boolean val) {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_require_encryption), val)
+                .apply();
+    }
+
+    @Override
+    public boolean stallRecovery() {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_stall_recovery), Default.stallRecovery);
+    }
+
+    @Override
+    public void stallRecovery(boolean val) {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_stall_recovery), val)
+                .apply();
+    }
+
+    @Override
+    public boolean removeWhenSeeding() {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_remove_when_seeding), Default.removeWhenSeeding);
+    }
+
+    @Override
+    public void removeWhenSeeding(boolean val) {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_remove_when_seeding), val)
+                .apply();
+    }
+
+    @Override
+    public int fixedPort() {
+        return pref.getInt(appContext.getString(R.string.pref_key_fixed_port), Default.fixedPort);
+    }
+
+    @Override
+    public void fixedPort(int val) {
+        pref.edit()
+                .putInt(appContext.getString(R.string.pref_key_fixed_port), val)
+                .apply();
+    }
 }

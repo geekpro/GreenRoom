@@ -24,6 +24,43 @@
         <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 
+    <!-- Smaller texts for the compact and half size torrent tiles -->
+    <style name="App.Components.ListItem.Label.Compact">
+        <item name="android:textSize">13sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="App.Components.ListItem.Label.Half">
+        <item name="android:textSize">14sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="App.Components.ListItem.SupportingText.Compact">
+        <item name="android:textSize">11sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="App.Components.ListItem.SupportingText.Half">
+        <item name="android:textSize">12sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- Digits of the same width: numbers do not jump around on each update -->
+    <style name="App.Components.ListItem.Speed" parent="App.Components.ListItem.SupportingText">
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <style name="App.Components.ListItem.Speed.Compact">
+        <item name="android:textSize">11sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="App.Components.ListItem.Speed.Half">
+        <item name="android:textSize">12sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
     <style name="App.Components.FloatingActionButton.Menu.Text" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
     </style>
@@ -34,6 +71,23 @@
 
     <style name="App.Components.MaterialCard.Filled.SurfaceVariant" parent="Widget.Material3.CardView.Filled">
         <item name="android:backgroundTint">?attr/colorSurfaceContainer</item>
+    </style>
+
+    <!-- Only shows something: no states, so nothing can highlight or flicker -->
+    <style name="App.Tile" parent="">
+        <item name="android:background">@drawable/tile_background</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+    </style>
+
+    <style name="App.TopBarButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="iconTint">@color/top_bar_icon</item>
     </style>
 
     <style name="MaterialAlertDialog.App.Body.Text" parent="MaterialAlertDialog.Material3.Body.Text">

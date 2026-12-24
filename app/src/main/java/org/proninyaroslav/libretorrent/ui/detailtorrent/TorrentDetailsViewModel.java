@@ -46,7 +46,6 @@ import org.proninyaroslav.libretorrent.core.model.data.PeerInfo;
 import org.proninyaroslav.libretorrent.core.model.data.Priority;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.core.model.data.TrackerInfo;
-import org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo;
 import org.proninyaroslav.libretorrent.core.model.data.entity.Torrent;
 import org.proninyaroslav.libretorrent.core.model.data.metainfo.BencodeFileItem;
 import org.proninyaroslav.libretorrent.core.model.data.metainfo.TorrentMetaInfo;
@@ -58,7 +57,6 @@ import org.proninyaroslav.libretorrent.core.model.stream.TorrentStreamServer;
 import org.proninyaroslav.libretorrent.core.settings.SettingsRepository;
 import org.proninyaroslav.libretorrent.core.sorting.BaseSorting;
 import org.proninyaroslav.libretorrent.core.sorting.FileTreeSorting;
-import org.proninyaroslav.libretorrent.core.storage.TagRepository;
 import org.proninyaroslav.libretorrent.core.storage.TorrentRepository;
 import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
 import org.proninyaroslav.libretorrent.core.system.SystemFacadeHelper;
@@ -104,7 +102,6 @@ public class TorrentDetailsViewModel extends ViewModel {
     public TorrentDetailsInfo info = new TorrentDetailsInfo();
     public TorrentDetailsMutableParams mutableParams = new TorrentDetailsMutableParams();
     private final PublishSubject<Boolean> freeSpaceError = PublishSubject.create();
-    private final TagRepository tagRepo;
 
     private final ReentrantLock syncBuildFileTree = new ReentrantLock();
     public TorrentContentFileTree fileTree;
@@ -140,7 +137,6 @@ public class TorrentDetailsViewModel extends ViewModel {
         pref = RepositoryHelper.getSettingsRepository(application);
         mutableParams.addOnPropertyChangedCallback(mutableParamsCallback);
         info.addOnPropertyChangedCallback(infoCallback);
-        tagRepo = RepositoryHelper.getTagRepository(application);
     }
 
     @Override
@@ -150,22 +146,6 @@ public class TorrentDetailsViewModel extends ViewModel {
         disposable.clear();
         mutableParams.removeOnPropertyChangedCallback(mutableParamsCallback);
         info.removeOnPropertyChangedCallback(infoCallback);
-    }
-
-    public Single<List<TagInfo>> getTags() {
-        return tagRepo.getByTorrentIdAsync(torrentId);
-    }
-
-    public Flowable<List<TagInfo>> observeTags() {
-        return tagRepo.observeByTorrentId(torrentId);
-    }
-
-    public Completable addTag(@NonNull TagInfo info) {
-        return Completable.fromRunnable(() -> repo.addTag(torrentId, info));
-    }
-
-    public Completable removeTag(@NonNull TagInfo info) {
-        return Completable.fromRunnable(() -> repo.deleteTag(torrentId, info));
     }
 
     public io.reactivex.rxjava3.core.Observable<Boolean> observeFreeSpaceError() {
@@ -221,10 +201,6 @@ public class TorrentDetailsViewModel extends ViewModel {
 
     public Flowable<List<PeerInfo>> observePeers() {
         return infoProvider.observePeersInfo(torrentId);
-    }
-
-    public Flowable<boolean[]> observePieces() {
-        return infoProvider.observePiecesInfo(torrentId);
     }
 
     public Flowable<Pair<Torrent, TorrentInfo>> observeTorrentInfoPair() {
@@ -457,47 +433,6 @@ public class TorrentDetailsViewModel extends ViewModel {
         engine.addTrackers(torrentId, urls);
     }
 
-    public void pauseResumeTorrent() {
-        engine.pauseResumeTorrent(torrentId);
-    }
-
-    public void deleteTorrent(boolean withFiles) {
-        engine.deleteTorrents(Collections.singletonList(torrentId), withFiles);
-    }
-
-    public void forceRecheckTorrent() {
-        engine.forceRecheckTorrents(Collections.singletonList(torrentId));
-    }
-
-    public void forceAnnounceTorrent() {
-        engine.forceAnnounceTorrents(Collections.singletonList(torrentId));
-    }
-
-    public int getUploadSpeedLimit() {
-        return engine.getUploadSpeedLimit(torrentId);
-    }
-
-    public int getDownloadSpeedLimit() {
-        return engine.getDownloadSpeedLimit(torrentId);
-    }
-
-    public String makeMagnet(boolean includePriorities) {
-        return engine.makeMagnet(torrentId, includePriorities);
-    }
-
-    public void copyTorrentFile(@NonNull Uri destFile) throws IOException, UnknownUriException {
-        byte[] bencode = engine.getBencode(torrentId);
-        if (bencode == null)
-            throw new IOException("Cannot read bencode");
-
-        fs.write(bencode, destFile);
-    }
-
-    public void setSpeedLimit(int uploadSpeedLimit, int downloadSpeedLimit) {
-        engine.setUploadSpeedLimit(torrentId, uploadSpeedLimit);
-        engine.setDownloadSpeedLimit(torrentId, downloadSpeedLimit);
-    }
-
     public Intent makeOpenFileIntent(@NonNull String fileName, @NonNull Uri path) {
         String extension = fs.getExtension(fileName);
         String mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
@@ -539,8 +474,12 @@ public class TorrentDetailsViewModel extends ViewModel {
 
         mutableParams.setName(torrent.name);
         mutableParams.setDirPath(torrent.downloadPath);
-        mutableParams.setSequentialDownload(engine.isSequentialDownload(torrentId));
-        mutableParams.setFirstLastPiecePriority(engine.isFirstLastPiecePriority(torrentId));
+        /* Asking the engine would block the interface until it answers */
+        var ti = info.getTorrentInfo();
+        if (ti != null) {
+            mutableParams.setSequentialDownload(ti.sequentialDownload);
+            mutableParams.setFirstLastPiecePriority(ti.firstLastPiecePriority);
+        }
     }
 
     private final Observable.OnPropertyChangedCallback mutableParamsCallback = new Observable.OnPropertyChangedCallback() {

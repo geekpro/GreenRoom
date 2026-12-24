@@ -21,6 +21,8 @@ package org.proninyaroslav.libretorrent.ui.detailtorrent.pages;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.text.format.Formatter;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,10 +36,11 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 
-import org.apache.commons.lang3.ArrayUtils;
+import org.proninyaroslav.libretorrent.core.RepositoryHelper;
 import org.proninyaroslav.libretorrent.MainActivity;
 import org.proninyaroslav.libretorrent.R;
-import org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo;
+import org.proninyaroslav.libretorrent.core.model.TorrentInfoProvider;
+import org.proninyaroslav.libretorrent.core.model.data.SessionStats;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsInfoBinding;
@@ -48,12 +51,11 @@ import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsFragmentDi
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsViewModel;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerConfig;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerFragment;
-import org.proninyaroslav.libretorrent.ui.tag.SelectTagDialog;
-import org.proninyaroslav.libretorrent.ui.tag.TorrentTagChip;
 
-import java.util.List;
 
-import io.reactivex.rxjava3.core.Observable;
+import java.util.concurrent.TimeUnit;
+
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
@@ -66,13 +68,13 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 public class TorrentDetailsInfoFragment extends Fragment {
     public static final String TAG = TorrentDetailsInfoFragment.class.getSimpleName();
     private static final String KEY_FILE_MANAGER_DIALOG_REQUEST = TAG + "_file_manager_dialog";
-    private static final String KEY_SELECT_TAG_DIALOG_REQUEST = TAG + "_select_tag_dialog";
     private static final String KEY_EDIT_TORRENT_NAME_DIALOG_REQUEST = TAG + "_edit_torrent_name_dialog";
 
     private MainActivity activity;
     private TorrentDetailsViewModel viewModel;
     private FragmentTorrentDetailsInfoBinding binding;
     private final CompositeDisposable disposables = new CompositeDisposable();
+    private Disposable sessionStats;
 
     public static TorrentDetailsInfoFragment newInstance() {
         var fragment = new TorrentDetailsInfoFragment();
@@ -96,28 +98,10 @@ public class TorrentDetailsInfoFragment extends Fragment {
 
         var navBarFragment = activity.findNavBarFragment(this);
 
-        setSelectTagDialogListener();
         setEditTorrentNameDialogListener();
         if (navBarFragment != null) {
             setFileManagerDialogListener(navBarFragment);
         }
-    }
-
-    private void setSelectTagDialogListener() {
-        requireParentFragment().getParentFragmentManager().setFragmentResultListener(
-                KEY_SELECT_TAG_DIALOG_REQUEST,
-                this,
-                (requestKey, result) -> {
-                    TagInfo tag = result.getParcelable(SelectTagDialog.KEY_RESULT_TAG);
-                    if (tag == null) {
-                        return;
-                    }
-                    disposables.add(viewModel.addTag(tag)
-                            .subscribeOn(Schedulers.io())
-                            .subscribe()
-                    );
-                }
-        );
     }
 
     private void setEditTorrentNameDialogListener() {
@@ -149,7 +133,7 @@ public class TorrentDetailsInfoFragment extends Fragment {
                                 activity,
                                 binding.coordinatorLayout,
                                 getString(R.string.unable_to_open_folder),
-                                Snackbar.LENGTH_SHORT
+                                Utils.MESSAGE_TIME
                         ).show();
                     } else {
                         viewModel.mutableParams.setDirPath(uri);
@@ -166,63 +150,13 @@ public class TorrentDetailsInfoFragment extends Fragment {
         viewModel = provider.get(TorrentDetailsViewModel.class);
         binding.setViewModel(viewModel);
 
-        if (Utils.isLargeScreenDevice(activity)) {
-            Utils.applyWindowInsets(binding.nestedScrollView,
-                    WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        } else {
-            Utils.applyWindowInsets(binding.nestedScrollView,
-                    WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        }
+        Utils.applyWindowInsets(binding.nestedScrollView,
+                WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
 
         binding.folderChooserButton.setOnClickListener((v) -> showChooseDirDialog());
         binding.editNameButton.setOnClickListener((v) -> showEditNameDialog());
-        binding.addTagButton.setOnClickListener((v) -> addTag());
 
         return binding.getRoot();
-    }
-
-    private void addTag() {
-        disposables.add(viewModel.getTags()
-                .subscribeOn(Schedulers.io())
-                .flatMap((tags) -> Observable.fromIterable(tags)
-                        .map((tag) -> tag.id)
-                        .toList()
-                )
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((ids) -> {
-                    var action = TorrentDetailsFragmentDirections.actionSelectTagDialog(
-                            ArrayUtils.toPrimitive(ids.toArray(new Long[0])),
-                            KEY_SELECT_TAG_DIALOG_REQUEST
-                    );
-                    NavHostFragment.findNavController(this).navigate(action);
-                })
-        );
-    }
-
-    private void subscribeTags() {
-        disposables.add(viewModel.observeTags()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((tags) -> {
-                    binding.emptyTagsPlaceholder.setVisibility(
-                            tags.isEmpty() ? View.VISIBLE : View.GONE
-                    );
-                    addTagChips(tags);
-                })
-        );
-    }
-
-    private void addTagChips(List<TagInfo> tags) {
-        binding.tagsChipGroup.removeAllViews();
-        for (var tag : tags) {
-            var chip = new TorrentTagChip(activity, tag);
-            chip.setOnCloseIconClickListener((v) ->
-                    disposables.add(viewModel.removeTag(tag)
-                            .subscribeOn(Schedulers.io())
-                            .subscribe()
-                    ));
-            binding.tagsChipGroup.addView(chip);
-        }
     }
 
     private void showChooseDirDialog() {
@@ -240,7 +174,43 @@ public class TorrentDetailsInfoFragment extends Fragment {
     public void onStart() {
         super.onStart();
 
-        subscribeTags();
+    }
+
+    /*
+     * The totals of all torrents change every second. Only while this tab is open
+     */
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        var context = activity.getApplicationContext();
+        int interval = RepositoryHelper.getSettingsRepository(context).uiRefreshInterval();
+        sessionStats = TorrentInfoProvider.getInstance(context)
+                .observeSessionStats()
+                .throttleLatest(interval, TimeUnit.MILLISECONDS)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this::showSessionStats,
+                        (e) -> Log.e(TAG, "Unable to get the session stats", e));
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+
+        sessionStats.dispose();
+    }
+
+    private void showSessionStats(@NonNull SessionStats stats) {
+        binding.sessionDownload.setText(getString(R.string.info_session_download,
+                Formatter.formatFileSize(activity, stats.totalDownload)));
+        binding.sessionUpload.setText(getString(R.string.info_session_upload,
+                Formatter.formatFileSize(activity, stats.totalUpload)));
+        binding.sessionDht.setText(getString(R.string.info_session_dht, stats.dhtNodes));
+        binding.sessionPort.setText(getString(R.string.info_session_port, stats.listenPort <= 0
+                ? getString(R.string.not_available)
+                : Integer.toString(stats.listenPort)));
     }
 
     @Override

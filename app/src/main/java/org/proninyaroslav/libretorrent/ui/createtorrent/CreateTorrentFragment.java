@@ -93,7 +93,7 @@ public class CreateTorrentFragment extends Fragment {
                             case DIR_CHOOSER -> message = getString(R.string.unable_to_open_folder);
                             case SAVE_FILE -> message = getString(R.string.unable_to_create_file);
                         }
-                        Snackbar.make(activity, binding.coordinatorLayout, message, Snackbar.LENGTH_SHORT).show();
+                        Snackbar.make(activity, binding.coordinatorLayout, message, Utils.MESSAGE_TIME).show();
                     } else {
                         if (resultValue.config().showMode == FileManagerConfig.Mode.SAVE_FILE) {
                             viewModel.mutableParams.setSavePath(uri);
@@ -238,7 +238,7 @@ public class CreateTorrentFragment extends Fragment {
                         activity,
                         binding.coordinatorLayout,
                         getString(R.string.creating_torrent_progress),
-                        Snackbar.LENGTH_LONG
+                        Utils.MESSAGE_TIME
                 ).show();
                 binding.createButton.setEnabled(false);
             } else {
@@ -310,7 +310,7 @@ public class CreateTorrentFragment extends Fragment {
                         activity,
                         binding.coordinatorLayout,
                         getString(R.string.folder_is_empty),
-                        Snackbar.LENGTH_SHORT
+                        Utils.MESSAGE_TIME
                 ).show();
             } else {
                 errorReportDialog(err);
@@ -325,7 +325,7 @@ public class CreateTorrentFragment extends Fragment {
         if (savePath != null) {
             Toast.makeText(activity.getApplicationContext(),
                             getString(R.string.torrent_saved_to, savePath.getPath()),
-                            Toast.LENGTH_SHORT)
+                            Toast.LENGTH_LONG)
                     .show();
         }
         if (viewModel.mutableParams.isStartSeeding()) {

@@ -26,17 +26,13 @@ import android.util.Log;
 
 import android.app.Application;
 
-import org.acra.ACRA;
-import org.acra.config.CoreConfigurationBuilder;
-import org.acra.config.DialogConfigurationBuilder;
-import org.acra.config.MailSenderConfigurationBuilder;
-import org.acra.data.StringFormat;
+import androidx.appcompat.app.AppCompatDelegate;
+
 import org.proninyaroslav.libretorrent.core.RepositoryHelper;
 import org.proninyaroslav.libretorrent.core.settings.SettingsRepository;
 import org.proninyaroslav.libretorrent.core.utils.LocaleHelper;
-import org.proninyaroslav.libretorrent.core.utils.Utils;
+import org.proninyaroslav.libretorrent.core.utils.CrashLog;
 import org.proninyaroslav.libretorrent.ui.TorrentNotifier;
-import org.proninyaroslav.libretorrent.ui.errorreport.ErrorReportActivity;
 
 public class MainApplication extends Application {
     public static final String TAG = MainApplication.class.getSimpleName();
@@ -53,24 +49,7 @@ public class MainApplication extends Application {
     public void onCreate() {
         super.onCreate();
 
-        CoreConfigurationBuilder builder = new CoreConfigurationBuilder();
-        builder
-                .withBuildConfigClass(BuildConfig.class)
-                .withReportFormat(StringFormat.JSON);
-        builder.withPluginConfigurations(new MailSenderConfigurationBuilder()
-                .withMailTo("proninyaroslav@mail.ru")
-                .build());
-        builder.withPluginConfigurations(new DialogConfigurationBuilder()
-                .withEnabled(true)
-                .withReportDialogClass(ErrorReportActivity.class)
-                .build());
-        // Set stub handler
-        if (Thread.getDefaultUncaughtExceptionHandler() == null) {
-            Thread.setDefaultUncaughtExceptionHandler((t, e) ->
-                    Log.e(TAG, "Uncaught exception in " + t + ": " + Log.getStackTraceString(e))
-            );
-        }
-        ACRA.init(this, builder);
+        CrashLog.install(this);
 
         increaseCursorWindowSize();
 
@@ -79,7 +58,7 @@ public class MainApplication extends Application {
         SettingsRepository pref = RepositoryHelper.getSettingsRepository(this);
         LocaleHelper.setLocale(pref.locale());
 
-        Utils.applyNightMode(this);
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
     }
 
     /** @noinspection JavaReflectionMemberAccess*/

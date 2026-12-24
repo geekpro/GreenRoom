@@ -425,11 +425,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Otomatik başlat</string>
     <string name="pref_autostart_summary">Aygıt başlatıldıktan sonra uygulamayı çalıştır.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Yalnızca ölçülmeyen bağlantılar</string>
-    <string name="pref_umnetered_connections_only_summary">Yalnızca ölçülmeyen bağlantıları kullan (örneğin Wi-Fi veya Ethernet).</string>
-    <string name="pref_enable_roaming_title">Dolaşım</string>
-    <string name="pref_enable_roaming_summary">Yalnızca aygıt dolaşımda değilse indir.</string>
     <string name="pref_power_management_category">Güç yönetimi</string>
     <string name="pref_keep_alive_title">Çalışmaya devam et</string>
     <string name="pref_keep_alive_summary">Uygulamayı arka planda çalışır durumda bırakır. (Yine de tüm indirmeler bittiğinde uygulamanın kapatılmasına saygı duyar.)</string>
@@ -513,10 +508,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 saat</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 saat</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 gün</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Yalnızca ölçülmeyen bağlantılarda</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Yalnızca ölçülmeyen bağlantılarda yenile (örneğin Wi-Fi veya Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Dolaşım</string>
     <string name="pref_feed_keep_items_time_title">Makaleleri sakla</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 gün</string>
@@ -539,9 +530,6 @@
     <string name="pref_streaming_port">Bağlantı noktası</string>
     <string name="pref_streaming_error">Akış için meşgul veya yanlış olmayan bir bağlantı noktası veya ana makine adı seçin.</string>
     <!-- About dialog -->
-    <string name="about_title">Hakkında</string>
-    <string name="about_description">Daha fazla bilgi ve projeye nasıl yardımcı olunacağını öğrenmek için: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent, Android 4 ve sonrası için özgür ve copyleft (&lt;a href=https://www.gnu.org/licenses/gpl-3.0.tr.html&gt;GPLv3+&lt;/a&gt;) lisansı altında yayınlanan, libtorrent (&lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt; Java arayüzü) kütüphanesini temel alan bir torrent istemcisidir.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Değişiklikler</string>
     <string name="pref_watch_dir_delete_file_title">Ekledikten sonra .torrent dosyasını sil</string>
     <string name="pref_default_trackers_list_summary">Aşağıdaki durumlarda kullanılan takipçi listesi:
 \n1. Torrent eklerken, öntanımlı liste otomatik olarak torrent listesine eklenir.

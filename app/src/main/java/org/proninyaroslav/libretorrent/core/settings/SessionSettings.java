@@ -24,12 +24,18 @@ import androidx.annotation.NonNull;
 import org.libtorrent4j.Pair;
 import org.proninyaroslav.libretorrent.BuildConfig;
 
+import java.io.IOException;
+import java.net.DatagramSocket;
+import java.net.ServerSocket;
 import java.util.Random;
 
 public class SessionSettings
 {
+    /* Speeds are shown in decimal units, so the limits use them too */
+    public static final int KB = 1000;
+
     public static final int DEFAULT_ACTIVE_DOWNLOADS = 4;
-    public static final int DEFAULT_ACTIVE_SEEDS = 4;
+    public static final int DEFAULT_ACTIVE_SEEDS = 100;
     public static final int DEFAULT_MAX_PEER_LIST_SIZE = 200;
     public static final int DEFAULT_TICK_INTERVAL = 1000;
     public static final int DEFAULT_INACTIVITY_TIMEOUT = 60;
@@ -37,7 +43,7 @@ public class SessionSettings
     public static final int DEFAULT_CONNECTIONS_LIMIT = 200;
     public static final int DEFAULT_CONNECTIONS_LIMIT_PER_TORRENT = 40;
     public static final int DEFAULT_UPLOADS_LIMIT_PER_TORRENT = 4;
-    public static final int DEFAULT_ACTIVE_LIMIT = 6;
+    public static final int DEFAULT_ACTIVE_LIMIT = 100;
     public static final int DEFAULT_DOWNLOAD_RATE_LIMIT = 0;
     public static final int DEFAULT_UPLOAD_RATE_LIMIT = 0;
     public static final boolean DEFAULT_DHT_ENABLED = true;
@@ -48,8 +54,8 @@ public class SessionSettings
     public static final EncryptMode DEFAULT_ENCRYPT_MODE = EncryptMode.ENABLED;
     public static final boolean DEFAULT_AUTO_MANAGED = false;
     public static final String DEFAULT_INETADDRESS = "0.0.0.0";
-    public static final int DEFAULT_PORT_RANGE_FIRST = 37000;
-    public static final int DEFAULT_PORT_RANGE_SECOND = 57010;
+    public static final int DEFAULT_PORT_RANGE_FIRST = 10000;
+    public static final int DEFAULT_PORT_RANGE_SECOND = 65535;
     public static final ProxyType DEFAULT_PROXY_TYPE = ProxyType.NONE;
     public static final String DEFAULT_PROXY_ADDRESS = "";
     public static final int DEFAULT_PROXY_PORT = 8080;
@@ -68,7 +74,12 @@ public class SessionSettings
     public static final boolean DEFAULT_LOG_PORTMAP_FILTER = false;
     public static final boolean DEFAULT_LOG_TORRENT_FILTER = false;
     public static final boolean DEFAULT_USE_RANDOM_PORT = true;
-    public static final boolean DEFAULT_VALIDATE_HTTPS_TRACKERS = true;
+    /*
+     * The engine can't load any trusted certificates on Android (its OpenSSL is built without
+     * access to files), so with this check every https tracker fails. Without it the connection is
+     * still encrypted, but it isn't proven who answers, like with http and udp trackers.
+     */
+    public static final boolean DEFAULT_VALIDATE_HTTPS_TRACKERS = false;
     public static final boolean DEFAULT_POSIX_DISK_IO = false;
 
     public int activeDownloads = DEFAULT_ACTIVE_DOWNLOADS;
@@ -230,15 +241,30 @@ public class SessionSettings
     }
 
     /*
-     * Get the first port in range [37000, 57000] and the second `first` + 10
+     * A random port in range [10000, 65535] that is free for both TCP and UDP
      */
 
-    @NonNull
-    public static Pair<Integer, Integer> getRandomRangePort()
+    public static int getRandomPort()
     {
-        int port = DEFAULT_PORT_RANGE_FIRST + new Random().nextInt(
-                DEFAULT_PORT_RANGE_SECOND - 10 - DEFAULT_PORT_RANGE_FIRST);
+        var random = new Random();
+        int port = DEFAULT_PORT_RANGE_FIRST;
+        for (int i = 0; i < 50; i++) {
+            port = DEFAULT_PORT_RANGE_FIRST + random.nextInt(
+                    DEFAULT_PORT_RANGE_SECOND - DEFAULT_PORT_RANGE_FIRST + 1);
+            if (isPortFree(port)) {
+                break;
+            }
+        }
 
-        return new Pair<>(port , port + 10);
+        return port;
+    }
+
+    private static boolean isPortFree(int port)
+    {
+        try (var tcp = new ServerSocket(port); var udp = new DatagramSocket(port)) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 }

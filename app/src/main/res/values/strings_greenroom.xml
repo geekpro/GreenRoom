@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Texts added in GreenRoom. English only -->
+    <string name="torrent_status_queued" translatable="false">Queued</string>
+    <string name="tile_speeds" translatable="false">↓ %1$s/s   ↑ %2$s/s</string>
+    <string name="tile_select" translatable="false">Select %1$s</string>
+    <string name="remove" translatable="false">Remove</string>
+    <string name="remove_unfinished_title" translatable="false">Remove unfinished?</string>
+    <string name="remove_unfinished_one" translatable="false">“%1$s” has not finished downloading.</string>
+    <plurals name="remove_unfinished_many" translatable="false">
+        <item quantity="one">%1$d torrent has not finished downloading.</item>
+        <item quantity="other">%1$d torrents have not finished downloading.</item>
+    </plurals>
+    <plurals name="remove_mixed_note" translatable="false">
+        <item quantity="one">The %1$d finished torrent you checked was taken off the list and its files were kept. This question and the option below are only about the unfinished ones.</item>
+        <item quantity="other">The %1$d finished torrents you checked were taken off the list and their files were kept. This question and the option below are only about the unfinished ones.</item>
+    </plurals>
+    <string name="remove_delete_data" translatable="false">Also delete downloaded data</string>
+    <string name="settings_group_speed" translatable="false">Speed</string>
+    <string name="settings_max_download" translatable="false">Maximum download speed</string>
+    <string name="settings_max_upload" translatable="false">Maximum upload speed</string>
+    <string name="settings_speed_hint" translatable="false">In kB/s. Leave empty or type 0 for no limit.</string>
+    <string name="settings_unlimited" translatable="false">Unlimited</string>
+    <string name="settings_speed_value" translatable="false">%1$d kB/s</string>
+    <string name="settings_group_connection" translatable="false">Connection</string>
+    <string name="settings_random_port" translatable="false">Random listening port on every start</string>
+    <string name="settings_port_current" translatable="false">Current port: %1$d (TCP and UDP)</string>
+    <string name="settings_port_unknown" translatable="false">Current port: not connected</string>
+    <string name="settings_encryption" translatable="false">Require encryption</string>
+    <string name="settings_encryption_off" translatable="false">Encrypted connections are tried first</string>
+    <string name="settings_encryption_on" translatable="false">Unencrypted peers are refused, which can mean fewer peers</string>
+    <string name="settings_group_folders" translatable="false">Folders</string>
+    <string name="settings_download_folder" translatable="false">Downloaded files</string>
+    <string name="settings_torrent_files_folder" translatable="false">Saved .torrent files</string>
+    <string name="settings_choose_folder" translatable="false">Choose a folder</string>
+    <string name="settings_group_list" translatable="false">Torrent list</string>
+    <string name="settings_tile_size" translatable="false">Tile size</string>
+    <string name="settings_refresh" translatable="false">Update numbers every</string>
+    <string name="settings_remove_when_seeding" translatable="false">Remove from list when seeding begins</string>
+    <string name="settings_remove_when_seeding_summary" translatable="false">Stops seeding and keeps the files</string>
+    <string name="settings_group_power" translatable="false">Power</string>
+    <string name="settings_keep_awake" translatable="false">Keep CPU and Wi-Fi awake while transferring</string>
+    <string name="settings_keep_awake_summary" translatable="false">Keeps full speed when the screen is off</string>
+    <string-array name="settings_tile_size_names" translatable="false">
+        <item>Full</item>
+        <item>Half</item>
+        <item>Compact</item>
+    </string-array>
+    <string-array name="settings_tile_size_values" translatable="false">
+        <item>normal</item>
+        <item>half</item>
+        <item>compact</item>
+    </string-array>
+    <string-array name="settings_refresh_names" translatable="false">
+        <item>1 second</item>
+        <item>2 seconds</item>
+        <item>3 seconds</item>
+        <item>5 seconds</item>
+        <item>10 seconds</item>
+    </string-array>
+    <string-array name="settings_refresh_values" translatable="false">
+        <item>1000</item>
+        <item>2000</item>
+        <item>3000</item>
+        <item>5000</item>
+        <item>10000</item>
+    </string-array>
+    <string name="settings_stall_recovery" translatable="false">Restart stalled downloads automatically</string>
+    <string name="settings_stall_recovery_summary" translatable="false">Asks for new peers after 3 minutes without progress, and reconnects when the network comes back</string>
+    <string name="about_app" translatable="false">Version %1$s&lt;br&gt;A torrent client for Android&lt;br&gt;&lt;br&gt;Concept by James Chisholm&lt;br&gt;Built with Claude Code&lt;br&gt;Copyright 2026-2027 James Chisholm&lt;br&gt;&lt;a href=https://jameschisholm.com&gt;jameschisholm.com&lt;/a&gt;</string>
+    <string name="about_license" translatable="false">&lt;b&gt;Based on LibreTorrent, licensed under GPLv3&lt;/b&gt;&lt;br&gt;&lt;br&gt;LibreTorrent: Copyright (C) 2016-2025 Yaroslav Pronin and contributors&lt;br&gt;&lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt;GreenRoom is a modified version of LibreTorrent 4.1.1, changed since December 2026. The authors of LibreTorrent did not make it and do not support it.&lt;br&gt;&lt;br&gt;This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.&lt;br&gt;&lt;br&gt;This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.&lt;br&gt;&lt;a href=https://www.gnu.org/licenses/gpl-3.0.html&gt;gnu.org/licenses/gpl-3.0.html&lt;/a&gt;&lt;br&gt;&lt;br&gt;Uses &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt; and &lt;a href=https://www.libtorrent.org&gt;libtorrent&lt;/a&gt;.</string>
+    <string name="about_support" translatable="false">Support development</string>
+    <string name="about_support_text" translatable="false">Send a donation with PayPal or Cash App</string>
+    <string name="about_paypal_address" translatable="false">PayPal@geekpro.com</string>
+    <string name="about_paypal" translatable="false">PayPal: PayPal@geekpro.com</string>
+    <string name="about_paypal_copied" translatable="false">PayPal address copied. Paste it as the recipient in PayPal.</string>
+    <string name="about_cash_app" translatable="false">Cash App: $geekpro</string>
+    <string name="about_cash_app_link" translatable="false">https://cash.app/$geekpro</string>
+    <string name="no_app_for_link" translatable="false">No app can open this link</string>
+    <string name="magnet_started" translatable="false">Downloading %1$s</string>
+    <string name="magnet_error" translatable="false">This magnet link could not be added</string>
+    <string name="save_error_report" translatable="false">Save to file</string>
+    <string name="error_report_saved" translatable="false">Saved to %1$s</string>
+    <string name="error_report_not_saved" translatable="false">The file could not be saved</string>
+    <string name="info_pane_show" translatable="false">Show details</string>
+    <string name="info_pane_hide" translatable="false">Hide details</string>
+    <string name="exit_app" translatable="false">Exit GreenRoom</string>
+    <string name="set_priority" translatable="false">Set priority</string>
+    <string name="priority_high" translatable="false">High</string>
+    <string name="priority_normal" translatable="false">Normal</string>
+    <string name="priority_low" translatable="false">Low</string>
+    <string name="total_speeds" translatable="false">Total download %1$s, upload %2$s</string>
+    <string name="tile_state" translatable="false">%1$s, %2$d%%</string>
+    <string name="tile_numbers" translatable="false">%1$s of %2$s</string>
+    <plurals name="tile_peers" translatable="false">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="tile_eta_seconds" translatable="false">%1$ds left</string>
+    <string name="tile_eta" translatable="false">%1$dm %2$ds left</string>
+    <string name="tile_eta_hours" translatable="false">%1$dh %2$dm %3$ds left</string>
+    <string name="torrent_status_stalled" translatable="false">Stalled</string>
+    <string name="torrent_status_loading" translatable="false">Loading</string>
+    <string name="torrent_status_checking_later" translatable="false">waiting for its turn</string>
+    <string name="peer_search_running" translatable="false">looking for peers</string>
+    <plurals name="peer_search_found" translatable="false">
+        <item quantity="one">%1$d peer found</item>
+        <item quantity="other">%1$d peers found</item>
+    </plurals>
+    <string name="peer_search_connected" translatable="false">%1$d connected</string>
+    <string name="peer_search_none_connected" translatable="false">none connected</string>
+    <string name="peer_search_nobody" translatable="false">no peers found</string>
+    <string name="peer_search_no_answer" translatable="false">no tracker answered</string>
+    <string name="waiting_for_metadata" translatable="false">Waiting for metadata</string>
+    <string name="loading" translatable="false">Loading</string>
+    <string name="items_selected" translatable="false">%1$d selected</string>
+    <string name="info_size" translatable="false">Size and files</string>
+    <string name="info_session" translatable="false">Since the app was started</string>
+    <string name="info_session_download" translatable="false">Downloaded: %1$s</string>
+    <string name="info_session_upload" translatable="false">Uploaded: %1$s</string>
+    <string name="info_session_dht" translatable="false">Computers in the DHT network: %1$d</string>
+    <string name="info_session_port" translatable="false">Listening port: %1$s</string>
+    <string name="settings_shutdown_complete" translatable="false">Shut down when all active downloads complete</string>
+    <string name="settings_shutdown_complete_summary" translatable="false">Paused torrents don\'t count</string>
+    <string name="settings_show_total_speeds" translatable="false">Show total upload/download speed in the menu bar</string>
+    <string name="exit" translatable="false">Exit</string>
+    <string name="peer_speeds" translatable="false">↓ %1$s/s   ↑ %2$s/s</string>
+    <string name="peer_list_nobody" translatable="false">Not connected to anyone. Peers that were found but don\'t answer are tried again.</string>
+    <plurals name="peers_summary" translatable="false">
+        <item quantity="one">%1$d peer, %2$d encrypted</item>
+        <item quantity="other">%1$d peers, %2$d encrypted</item>
+    </plurals>
+    <string name="peer_encrypted" translatable="false">Encrypted</string>
+    <string name="peer_not_encrypted" translatable="false">Not encrypted</string>
+    <string name="peer_connecting" translatable="false">Connecting</string>
+    <string name="peer_info" translatable="false">Has %1$d%%, %2$s, ↓ %3$s ↑ %4$s in total</string>
+    <string name="files_access_title" translatable="false">Allow access to your files</string>
+    <string name="files_access_text" translatable="false">GreenRoom needs it to save downloads.\n\nOn the next page turn on the switch. GreenRoom then opens again by itself. If it doesn\'t, press Back.</string>
+    <string name="battery_title" translatable="false">Android stopped your downloads</string>
+    <string name="battery_text" translatable="false">It cut GreenRoom off from the network while the screen was off, to save battery.\n\nTo keep downloading while the tablet sleeps, tap Continue and then Allow.</string>
+    <string name="continue_button" translatable="false">Continue</string>
+    <string name="not_now" translatable="false">Not now</string>
+</resources>

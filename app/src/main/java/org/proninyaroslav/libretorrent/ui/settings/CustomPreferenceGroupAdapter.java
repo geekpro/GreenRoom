@@ -21,23 +21,17 @@ package org.proninyaroslav.libretorrent.ui.settings;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.drawable.RippleDrawable;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.res.ResourcesCompat;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceViewHolder;
 
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.internal.ThemeEnforcement;
-import com.google.android.material.resources.MaterialResources;
-import com.google.android.material.shape.MaterialShapeDrawable;
-import com.google.android.material.shape.ShapeAppearanceModel;
 
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
@@ -77,7 +71,14 @@ public class CustomPreferenceGroupAdapter extends PreferenceGroupAdapter {
         params.rightMargin = Utils.dpToPx(context, 4);
         params.leftMargin = params.rightMargin;
 
-        setPreferenceDrawable(context, holder);
+        /* No highlight when a row is touched, and toggles are at their new place at once */
+        holder.itemView.setForeground(null);
+        holder.itemView.setBackground(null);
+        View toggle = holder.findViewById(androidx.preference.R.id.switchWidget);
+        if (toggle != null) {
+            toggle.setBackground(null);
+            toggle.jumpDrawablesToCurrentState();
+        }
 
         holder.setDividerAllowedAbove(false);
         holder.setDividerAllowedBelow(false);
@@ -89,31 +90,6 @@ public class CustomPreferenceGroupAdapter extends PreferenceGroupAdapter {
         if (summary != null) {
             summary.setPadding(0, Utils.dpToPx(context, 8), 0, 0);
             summary.setTextAppearance(R.style.App_Components_ListItem_SupportingText);
-        }
-    }
-
-    private void setPreferenceDrawable(@NonNull Context context, @NonNull PreferenceViewHolder holder) {
-        try (var a = ThemeEnforcement.obtainStyledAttributes(
-                context, null, R.styleable.MaterialCardView, R.attr.materialCardViewStyle, R.style.App_Components_ListItem)) {
-            @SuppressLint("PrivateResource")
-            var rippleColor = MaterialResources.getColorStateList(context, a, R.styleable.MaterialCardView_rippleColor);
-            if (rippleColor == null) {
-                rippleColor = ColorStateList.valueOf(
-                        MaterialColors.getColor(holder.itemView, R.attr.colorControlHighlight));
-            }
-            var foregroundShapeDrawable = new MaterialShapeDrawable();
-            @SuppressLint("PrivateResource")
-            var shape = ShapeAppearanceModel.builder(
-                            context,
-                            a.getResourceId(R.styleable.MaterialCardView_shapeAppearance, 0),
-                            a.getResourceId(R.styleable.MaterialCardView_shapeAppearanceOverlay, 0))
-                    .build();
-            foregroundShapeDrawable.setShapeAppearanceModel(shape);
-            var foreground = new RippleDrawable(rippleColor, null, foregroundShapeDrawable);
-            holder.itemView.setForeground(foreground);
-            holder.itemView.setBackgroundColor(
-                    ResourcesCompat.getColor(context.getResources(), android.R.color.transparent, null)
-            );
         }
     }
 }

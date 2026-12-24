@@ -423,11 +423,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Auto. spuštění</string>
     <string name="pref_autostart_summary">Spustit aplikaci při spuštění zařízení.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Pouze sítě bez omezení přenesených dat</string>
-    <string name="pref_umnetered_connections_only_summary">Použít pouze sítě bez omezení přenesených dat (např. Wi-Fi nebo Ethernet).</string>
-    <string name="pref_enable_roaming_title">Rouming</string>
-    <string name="pref_enable_roaming_summary">Stáhnout pouze v případě, že zařízení není v roamingu.</string>
     <string name="pref_power_management_category">Řízení spotřeby</string>
     <string name="pref_keep_alive_title">Nechat běžet</string>
     <string name="pref_keep_alive_summary">Nechá aplikaci běžet na pozadí. (Vypnutí při dokončení stahování je stále respektováno)</string>
@@ -511,10 +506,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 hodin</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 hodin</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 den</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Pouze neměřená připojení</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Obnovit pouze na síti bez omezení dat připojení (např. Wi-Fi nebo ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Rouming</string>
     <string name="pref_feed_keep_items_time_title">Uchovávat články</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 den</string>
@@ -537,9 +528,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">Vyberte port nebo hostitele pro streamování, který není využit nebo zavřen.</string>
     <!-- About dialog -->
-    <string name="about_title">O aplikaci</string>
-    <string name="about_description">Další informace: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent je copylefted libre (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) torrent klient pro Android 4+, založený na libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Seznam změn</string>
     <string name="manage_all_files_warning_dialog_description">Nepoužívejte verzi LibreTorrent z Google Play pokud chcete ukládat torrenty ve složkách jiných než \'Downloads\' a podobných.
 \nExistují i jiné zdroje na stránce projektu.</string>
     <string name="manage_all_files_warning_dialog_title">Varování</string>

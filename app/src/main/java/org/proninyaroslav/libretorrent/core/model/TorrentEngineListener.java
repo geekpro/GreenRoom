@@ -70,4 +70,7 @@ public abstract class TorrentEngineListener
     public void onPieceFinished(@NonNull String id, int piece) {}
 
     public void onSessionStats(@NonNull SessionStats stats) {}
+
+    /* New live values are ready, see TorrentSession::getSnapshot */
+    public void onTorrentsUpdated() {}
 }

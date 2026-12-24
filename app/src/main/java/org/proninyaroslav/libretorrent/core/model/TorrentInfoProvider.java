@@ -1,25 +1,27 @@
 /*
- * Copyright (C) 2019-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 GreenRoom contributors
+ * Based on LibreTorrent, Copyright (C) 2016-2026 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
- * This file is part of LibreTorrent.
+ * This file is part of GreenRoom, a modified version of LibreTorrent.
  *
- * LibreTorrent is free software: you can redistribute it and/or modify
+ * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * LibreTorrent is distributed in the hope that it will be useful,
+ * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with LibreTorrent.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 package org.proninyaroslav.libretorrent.core.model;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -32,48 +34,48 @@ import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentListState;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentStateCode;
 import org.proninyaroslav.libretorrent.core.model.data.TrackerInfo;
-import org.proninyaroslav.libretorrent.core.storage.TagRepository;
+import org.proninyaroslav.libretorrent.core.settings.SettingsRepository;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Objects;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
-import io.reactivex.rxjava3.functions.Consumer;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /*
  * Provides runtime information about torrent, which isn't saved to the database.
+ *
+ * All screens and the notification share one torrent list. It's rebuilt on a dedicated thread at
+ * the user's refresh interval, from values that the engine pushes in bulk. Nothing here runs on
+ * the engine's alerts thread or waits for the engine, so a busy engine can't freeze the interface
+ * and a busy interface can't delay the engine.
  */
 
 public class TorrentInfoProvider {
     private static final String TAG = TorrentInfoProvider.class.getSimpleName();
 
-    private static final int GET_INFO_SYNC_TIME = 1000; /* ms */
+    /* Changes like pause or remove are shown almost at once, but bursts are merged into one update */
+    private static final int EVENT_UPDATE_DELAY = 150; /* ms */
 
     private static volatile TorrentInfoProvider INSTANCE;
     private final TorrentEngine engine;
-    private final TagRepository tagRepo;
-
-    public static TorrentInfoProvider getInstance(
-            @NonNull TorrentEngine engine,
-            @NonNull TagRepository tagRepo
-    ) {
-        if (INSTANCE == null) {
-            synchronized (TorrentInfoProvider.class) {
-                if (INSTANCE == null)
-                    INSTANCE = new TorrentInfoProvider(engine, tagRepo);
-            }
-        }
-        return INSTANCE;
-    }
+    private final SettingsRepository pref;
+    private final ScheduledExecutorService updater = Executors.newSingleThreadScheduledExecutor(
+            (r) -> {
+                var t = new Thread(r, "TorrentListUpdater");
+                t.setDaemon(true);
+                return t;
+            });
+    private final Flowable<TorrentListState> sharedList;
 
     public static TorrentInfoProvider getInstance(@NonNull Context appContext) {
         if (INSTANCE == null) {
@@ -81,44 +83,54 @@ public class TorrentInfoProvider {
                 if (INSTANCE == null)
                     INSTANCE = new TorrentInfoProvider(
                             TorrentEngine.getInstance(appContext),
-                            RepositoryHelper.getTagRepository(appContext)
+                            RepositoryHelper.getSettingsRepository(appContext)
                     );
             }
         }
         return INSTANCE;
     }
 
-    private TorrentInfoProvider(TorrentEngine engine, TagRepository tagRepo) {
+    private TorrentInfoProvider(TorrentEngine engine, SettingsRepository pref) {
         this.engine = engine;
-        this.tagRepo = tagRepo;
+        this.pref = pref;
+        sharedList = makeInfoListFlowable().replay(1).refCount();
     }
 
     public Flowable<TorrentInfo> observeInfo(@NonNull String id) {
-        return makeInfoFlowable(id);
+        return sharedList
+                .filter((state) -> state instanceof TorrentListState.Loaded)
+                .flatMapIterable((state) -> ((TorrentListState.Loaded) state).list())
+                .filter((info) -> id.equals(info.torrentId))
+                .distinctUntilChanged();
     }
 
     public Flowable<TorrentListState> observeInfoList() {
-        return makeInfoListFlowable();
+        return sharedList;
     }
 
     public Single<List<TorrentInfo>> getInfoListSingle() {
-        return makeInfoListSingle();
+        return Single.fromCallable(engine::makeInfoListSync)
+                .subscribeOn(Schedulers.from(updater));
     }
 
     public Flowable<AdvancedTorrentInfo> observeAdvancedInfo(@NonNull String id) {
-        return makeAdvancedInfoFlowable(id);
+        return poll("advanced info", () -> engine.makeAdvancedInfoSync(id))
+                .distinctUntilChanged();
     }
 
     public Flowable<List<TrackerInfo>> observeTrackersInfo(@NonNull String id) {
-        return makeTrackersInfoFlowable(id);
+        return poll("trackers info", () -> engine.makeTrackerInfoList(id))
+                .distinctUntilChanged(TorrentInfoProvider::sameItems);
     }
 
     public Flowable<List<PeerInfo>> observePeersInfo(@NonNull String id) {
-        return makePeersInfoFlowable(id);
+        return poll("peers info", () -> engine.makePeerInfoList(id))
+                .distinctUntilChanged(TorrentInfoProvider::sameItems);
     }
 
     public Flowable<boolean[]> observePiecesInfo(@NonNull String id) {
-        return makePiecesFlowable(id);
+        return poll("pieces", () -> engine.getPieces(id))
+                .distinctUntilChanged(Objects::deepEquals);
     }
 
     public Flowable<String> observeTorrentsDeleted() {
@@ -130,336 +142,157 @@ public class TorrentInfoProvider {
     }
 
     public Single<SessionStats> getSessionStatsSingle() {
-        return makeSessionStatsSingle();
+        return makeSessionStatsFlowable().firstOrError();
     }
 
-    private Flowable<TorrentInfo> makeInfoFlowable(String id) {
-        return Flowable.create((emitter) -> {
-            final AtomicReference<TorrentInfo> info = new AtomicReference<>();
+    private static <T> boolean sameItems(List<T> a, List<T> b) {
+        return a.size() == b.size() && new HashSet<>(a).equals(new HashSet<>(b));
+    }
 
-            Consumer<String> handleEvent = (torrentId) -> {
-                if (!id.equals(torrentId))
-                    return;
-
-                TorrentInfo newInfo = engine.makeInfoSync(id);
-                TorrentInfo oldInfo = info.get();
-                if (newInfo != null && !newInfo.equals(oldInfo)) {
-                    info.set(newInfo);
-                    if (!emitter.isCancelled())
-                        emitter.onNext(newInfo);
-                }
-            };
-
-            TorrentEngineListener listener = new TorrentEngineListener() {
-                @Override
-                public void onTorrentStateChanged(@NonNull String torrentId,
-                                                  @NonNull TorrentStateCode prevState,
-                                                  @NonNull TorrentStateCode curState) {
-                    try {
-                        handleEvent.accept(torrentId);
-
-                    } catch (Throwable e) {
-                        if (!emitter.isCancelled())
-                            emitter.onError(e);
-                    }
-                }
-
-                @Override
-                public void onTorrentPaused(@NonNull String torrentId) {
-                    try {
-                        handleEvent.accept(torrentId);
-
-                    } catch (Throwable e) {
-                        if (!emitter.isCancelled())
-                            emitter.onError(e);
-                    }
-                }
-
-                @Override
-                public void onRestoreSessionError(@NonNull String torrentId) {
-                    try {
-                        handleEvent.accept(torrentId);
-
-                    } catch (Throwable e) {
-                        if (!emitter.isCancelled())
-                            emitter.onError(e);
-                    }
-                }
-
-                @Override
-                public void onTorrentError(@NonNull String torrentId, Exception e) {
-                    try {
-                        handleEvent.accept(torrentId);
-
-                    } catch (Throwable ex) {
-                        if (!emitter.isCancelled())
-                            emitter.onError(ex);
-                    }
-                }
-
-                @Override
-                public void onSessionStats(@NonNull SessionStats stats) {
-                    try {
-                        handleEvent.accept(id);
-
-                    } catch (Throwable ex) {
-                        if (!emitter.isCancelled())
-                            emitter.onError(ex);
-                    }
-                }
-            };
-
-            if (!emitter.isCancelled()) {
-                Thread t = new Thread(() -> {
-                    TorrentInfo s = engine.makeInfoSync(id);
-                    info.set(s);
-                    if (!emitter.isCancelled()) {
-                        /* Emit once to avoid missing any data and also easy chaining */
-                        if (s != null)
-                            emitter.onNext(s);
-                        engine.addListener(listener);
-                        CompositeDisposable disposables = new CompositeDisposable();
-                        disposables.add(Disposable.fromAction(() ->
-                                engine.removeListener(listener))
-                        );
-                        disposables.add(tagRepo.observeByTorrentId(id)
-                                .subscribe((__) -> {
-                                    try {
-                                        handleEvent.accept(id);
-                                    } catch (Exception ex) {
-                                        if (!emitter.isCancelled())
-                                            emitter.onError(ex);
-                                    }
-                                })
-                        );
-                        emitter.setDisposable(disposables);
-                    }
-                });
-                t.start();
+    private static boolean hasStateChanged(List<TorrentInfo> before, List<TorrentInfo> after) {
+        if (before == null || before.size() != after.size()) {
+            return true;
+        }
+        for (int i = 0; i < after.size(); i++) {
+            var a = before.get(i);
+            var b = after.get(i);
+            if (!a.torrentId.equals(b.torrentId)
+                    || a.stateCode != b.stateCode
+                    || a.stalled != b.stalled
+                    || a.waitingForCheck != b.waitingForCheck
+                    || a.peerSearch != b.peerSearch
+                    || a.priority != b.priority
+                    || !Objects.equals(a.name, b.name)
+                    || !Objects.equals(a.error, b.error)
+                    || !Objects.equals(a.tags, b.tags)) {
+                return true;
             }
+        }
+        return false;
+    }
 
-        }, BackpressureStrategy.LATEST);
+    /*
+     * For details of a single opened torrent. If the engine answers slower than the refresh
+     * interval, missed ticks are dropped instead of piling up.
+     */
+
+    private <T> Flowable<T> poll(String what, Callable<T> source) {
+        return Flowable.defer(() -> Flowable.interval(0, pref.uiRefreshInterval(), TimeUnit.MILLISECONDS))
+                .onBackpressureDrop()
+                .observeOn(Schedulers.io(), false, 1)
+                .concatMapMaybe((tick) -> io.reactivex.rxjava3.core.Maybe.fromCallable(source)
+                        .doOnError((e) -> Log.e(TAG, "Getting " + what + " error", e))
+                        .onErrorComplete(), 1);
     }
 
     private Flowable<TorrentListState> makeInfoListFlowable() {
         return Flowable.create((emitter) -> {
-            final ConcurrentHashMap.KeySetView<TorrentInfo, Boolean> infoList
-                    = ConcurrentHashMap.newKeySet();
+            var publisher = new Object() {
+                final AtomicBoolean scheduled = new AtomicBoolean();
+                List<TorrentInfo> last;
+                long lastTime;
 
-            Runnable handleInfo = () -> {
-                var newInfoList = engine.makeInfoListSync();
-                if (infoList.size() != newInfoList.size() || !infoList.containsAll(newInfoList)) {
-                    infoList.clear();
-                    infoList.addAll(newInfoList);
-                    if (!emitter.isCancelled()) {
-                        emitter.onNext(new TorrentListState.Loaded(newInfoList));
+                /* Runs only on the updater thread */
+                void publish() {
+                    scheduled.set(false);
+                    if (emitter.isCancelled()) {
+                        return;
                     }
+                    try {
+                        var list = engine.makeInfoListSync();
+                        long now = SystemClock.elapsedRealtime();
+                        /* Between two updates only show real changes: added, removed, paused... */
+                        boolean isDue = now - lastTime >= pref.uiRefreshInterval() * 3L / 4;
+                        if (isDue ? !list.equals(last) : hasStateChanged(last, list)) {
+                            last = list;
+                            lastTime = now;
+                            emitter.onNext(new TorrentListState.Loaded(list));
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Unable to update the torrent list", e);
+                    }
+                }
+
+                void schedule(long delay) {
+                    if (!emitter.isCancelled() && scheduled.compareAndSet(false, true)) {
+                        updater.schedule(this::publish, delay, TimeUnit.MILLISECONDS);
+                    }
+                }
+
+                void onEvent() {
+                    engine.requestTorrentUpdates();
+                    schedule(EVENT_UPDATE_DELAY);
+                }
+
+                void tick() {
+                    if (emitter.isCancelled()) {
+                        return;
+                    }
+                    engine.requestTorrentUpdates();
+                    /* Read again each time to apply a changed setting at once */
+                    updater.schedule(this::tick, pref.uiRefreshInterval(), TimeUnit.MILLISECONDS);
                 }
             };
 
             TorrentEngineListener listener = new TorrentEngineListener() {
                 @Override
+                public void onTorrentsUpdated() {
+                    publisher.schedule(0);
+                }
+
+                @Override
+                public void onTorrentAdded(@NonNull String torrentId) {
+                    publisher.onEvent();
+                }
+
+                @Override
+                public void onTorrentLoaded(@NonNull String torrentId) {
+                    publisher.onEvent();
+                }
+
+                @Override
                 public void onTorrentStateChanged(@NonNull String torrentId,
                                                   @NonNull TorrentStateCode prevState,
                                                   @NonNull TorrentStateCode curState) {
-                    handleInfo.run();
+                    publisher.onEvent();
                 }
 
                 @Override
                 public void onTorrentPaused(@NonNull String torrentId) {
-                    handleInfo.run();
+                    publisher.onEvent();
+                }
+
+                @Override
+                public void onTorrentResumed(@NonNull String torrentId) {
+                    publisher.onEvent();
                 }
 
                 @Override
                 public void onTorrentRemoved(@NonNull String torrentId) {
-                    handleInfo.run();
+                    publisher.onEvent();
                 }
 
                 @Override
                 public void onRestoreSessionError(@NonNull String torrentId) {
-                    handleInfo.run();
+                    publisher.onEvent();
                 }
 
                 @Override
                 public void onTorrentError(@NonNull String torrentId, Exception e) {
-                    handleInfo.run();
-                }
-
-                @Override
-                public void onSessionStats(@NonNull SessionStats stats) {
-                    handleInfo.run();
+                    publisher.onEvent();
                 }
             };
 
-            if (!emitter.isCancelled()) {
-                Thread t = new Thread(() -> {
-                    emitter.onNext(new TorrentListState.Initial());
-                    infoList.clear();
-                    infoList.addAll(engine.makeInfoListSync());
-                    if (!emitter.isCancelled()) {
-                        /* Emit once to avoid missing any data and also easy chaining */
-                        emitter.onNext(new TorrentListState.Loaded(infoList.stream().toList()));
-                        engine.addListener(listener);
-                        CompositeDisposable disposables = new CompositeDisposable();
-                        disposables.add(Disposable.fromAction(() ->
-                                engine.removeListener(listener))
-                        );
-                        disposables.add(tagRepo.observeAll()
-                                .subscribe((__) -> handleInfo.run())
-                        );
-                        emitter.setDisposable(disposables);
-                    }
+            emitter.onNext(new TorrentListState.Initial());
+            engine.addListener(listener);
+            engine.setTorrentRowsChangedListener(() -> publisher.schedule(EVENT_UPDATE_DELAY));
+            emitter.setDisposable(Disposable.fromAction(() -> {
+                engine.removeListener(listener);
+                engine.setTorrentRowsChangedListener(() -> {
                 });
-                t.start();
-            }
-
-        }, BackpressureStrategy.LATEST);
-    }
-
-    private Single<List<TorrentInfo>> makeInfoListSingle() {
-        return Single.create((emitter) -> {
-            if (!emitter.isDisposed()) {
-                Thread t = new Thread(() -> {
-                    List<TorrentInfo> infoList = engine.makeInfoListSync();
-                    if (!emitter.isDisposed())
-                        emitter.onSuccess(infoList);
-                });
-                t.start();
-            }
-        });
-    }
-
-    private Flowable<AdvancedTorrentInfo> makeAdvancedInfoFlowable(String id) {
-        return Flowable.create((emitter) -> {
-            final AtomicReference<AdvancedTorrentInfo> info = new AtomicReference<>();
-
-            Disposable d = Observable.interval(GET_INFO_SYNC_TIME, TimeUnit.MILLISECONDS)
-                    .subscribe((__) -> {
-                                AdvancedTorrentInfo newInfo = engine.makeAdvancedInfoSync(id);
-                                AdvancedTorrentInfo oldInfo = info.get();
-                                if (newInfo != null && !newInfo.equals(oldInfo)) {
-                                    info.set(newInfo);
-                                    if (!emitter.isCancelled())
-                                        emitter.onNext(newInfo);
-                                }
-                            },
-                            (Throwable t) -> Log.e(TAG, "Getting advanced info for torrent " + id + " error: " +
-                                    Log.getStackTraceString(t)));
-
-            if (!emitter.isCancelled()) {
-                Thread t = new Thread(() -> {
-                    AdvancedTorrentInfo s = engine.makeAdvancedInfoSync(id);
-                    info.set(s);
-                    if (!emitter.isCancelled()) {
-                        /* Emit once to avoid missing any data and also easy chaining */
-                        if (s != null)
-                            emitter.onNext(s);
-                        emitter.setDisposable(d);
-                    }
-                });
-                t.start();
-            }
-
-        }, BackpressureStrategy.LATEST);
-    }
-
-    private Flowable<List<TrackerInfo>> makeTrackersInfoFlowable(String id) {
-        return Flowable.create((emitter) -> {
-            var infoList = new HashSet<TrackerInfo>();
-
-            Disposable d = Observable.interval(GET_INFO_SYNC_TIME, TimeUnit.MILLISECONDS)
-                    .subscribe((__) -> {
-                                var newInfoList = engine.makeTrackerInfoList(id);
-                                if (infoList.size() != newInfoList.size() || !infoList.containsAll(newInfoList)) {
-                                    infoList.clear();
-                                    infoList.addAll(newInfoList);
-                                    if (!emitter.isCancelled()) {
-                                        emitter.onNext(newInfoList);
-                                    }
-                                }
-                            },
-                            (Throwable t) -> Log.e(TAG, "Getting trackers info for torrent " + id + " error: " +
-                                    Log.getStackTraceString(t)));
-
-            if (!emitter.isCancelled()) {
-                Thread t = new Thread(() -> {
-                    infoList.clear();
-                    infoList.addAll(engine.makeTrackerInfoList(id));
-                    if (!emitter.isCancelled()) {
-                        /* Emit once to avoid missing any data and also easy chaining */
-                        emitter.onNext(infoList.stream().toList());
-                        emitter.setDisposable(d);
-                    }
-                });
-                t.start();
-            }
-
-        }, BackpressureStrategy.LATEST);
-    }
-
-    private Flowable<List<PeerInfo>> makePeersInfoFlowable(String id) {
-        return Flowable.create((emitter) -> {
-            var infoList = new HashSet<PeerInfo>();
-
-            var d = Observable.interval(GET_INFO_SYNC_TIME, TimeUnit.MILLISECONDS)
-                    .subscribe((__) -> {
-                                var newInfoList = engine.makePeerInfoList(id);
-                                if (infoList.size() != newInfoList.size() || !infoList.containsAll(newInfoList)) {
-                                    infoList.clear();
-                                    infoList.addAll(newInfoList);
-                                    if (!emitter.isCancelled()) {
-                                        emitter.onNext(newInfoList);
-                                    }
-                                }
-                            },
-                            (Throwable t) -> Log.e(TAG, "Getting peers info for torrent " + id + " error: " +
-                                    Log.getStackTraceString(t)));
-
-            if (!emitter.isCancelled()) {
-                var t = new Thread(() -> {
-                    infoList.clear();
-                    infoList.addAll(engine.makePeerInfoList(id));
-                    if (!emitter.isCancelled()) {
-                        /* Emit once to avoid missing any data and also easy chaining */
-                        emitter.onNext(infoList.stream().toList());
-                        emitter.setDisposable(d);
-                    }
-                });
-                t.start();
-            }
-
-        }, BackpressureStrategy.LATEST);
-    }
-
-    private Flowable<boolean[]> makePiecesFlowable(String id) {
-        return Flowable.create((emitter) -> {
-            final AtomicReference<boolean[]> infoList = new AtomicReference<>();
-
-            Disposable d = Observable.interval(GET_INFO_SYNC_TIME, TimeUnit.MILLISECONDS)
-                    .subscribe((__) -> {
-                                boolean[] newInfoList = engine.getPieces(id);
-                                boolean[] oldInfoList = infoList.get();
-                                if (!Arrays.equals(oldInfoList, newInfoList)) {
-                                    infoList.set(newInfoList);
-                                    if (!emitter.isCancelled())
-                                        emitter.onNext(newInfoList);
-                                }
-                            },
-                            (Throwable t) -> Log.e(TAG, "Getting pieces for torrent " + id + " error: " +
-                                    Log.getStackTraceString(t)));
-
-            if (!emitter.isCancelled()) {
-                Thread t = new Thread(() -> {
-                    infoList.set(engine.getPieces(id));
-                    if (!emitter.isCancelled()) {
-                        /* Emit once to avoid missing any data and also easy chaining */
-                        emitter.onNext(infoList.get());
-                        emitter.setDisposable(d);
-                    }
-                });
-                t.start();
-            }
-
+            }));
+            publisher.schedule(0);
+            updater.execute(publisher::tick);
         }, BackpressureStrategy.LATEST);
     }
 
@@ -479,22 +312,16 @@ public class TorrentInfoProvider {
                         engine.removeListener(listener)));
             }
 
-        }, BackpressureStrategy.DROP);
+        }, BackpressureStrategy.BUFFER);
     }
 
     private Flowable<SessionStats> makeSessionStatsFlowable() {
-        return Flowable.create((emitter) -> {
-            final AtomicReference<SessionStats> stats = new AtomicReference<>();
-
+        return Flowable.<SessionStats>create((emitter) -> {
             TorrentEngineListener listener = new TorrentEngineListener() {
                 @Override
                 public void onSessionStats(@NonNull SessionStats newStats) {
-                    SessionStats oldStats = stats.get();
-                    if (!newStats.equals(oldStats)) {
-                        stats.set(newStats);
-                        if (!emitter.isCancelled())
-                            emitter.onNext(newStats);
-                    }
+                    if (!emitter.isCancelled())
+                        emitter.onNext(newStats);
                 }
             };
 
@@ -504,27 +331,6 @@ public class TorrentInfoProvider {
                         engine.removeListener(listener)));
             }
 
-        }, BackpressureStrategy.LATEST);
-    }
-
-    private Single<SessionStats> makeSessionStatsSingle() {
-        return Single.create((emitter) -> {
-            if (!emitter.isDisposed()) {
-                TorrentEngineListener listener = new TorrentEngineListener() {
-                    @Override
-                    public void onSessionStats(@NonNull SessionStats newStats) {
-                        if (!emitter.isDisposed()) {
-                            emitter.onSuccess(newStats);
-                        }
-                    }
-                };
-
-                if (!emitter.isDisposed()) {
-                    engine.addListener(listener);
-                    emitter.setDisposable(Disposable.fromAction(() ->
-                            engine.removeListener(listener)));
-                }
-            }
-        });
+        }, BackpressureStrategy.LATEST).distinctUntilChanged();
     }
 }

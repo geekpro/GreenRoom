@@ -22,6 +22,7 @@ package org.proninyaroslav.libretorrent.core.model.session;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.proninyaroslav.libretorrent.core.exception.DecodeException;
 import org.proninyaroslav.libretorrent.core.exception.TorrentAlreadyExistsException;
@@ -35,6 +36,8 @@ import org.proninyaroslav.libretorrent.core.settings.SessionSettings;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
+import java.util.function.ToIntFunction;
 
 public interface TorrentSession
 {
@@ -133,4 +136,42 @@ public interface TorrentSession
     );
 
     void setDefaultTrackersList(@NonNull String[] trackersList);
+
+    /*
+     * Asks the engine for the values of all changed torrents at once. Doesn't block,
+     * the answer comes with TorrentEngineListener::onTorrentsUpdated
+     */
+    void requestTorrentUpdates();
+
+    void waitUntilSaved();
+
+    @NonNull
+    List<TorrentDownload> getTasks();
+
+    /*
+     * Listens and connects through the current network, on the same port
+     */
+
+    void reopenNetworkSockets();
+
+    @Nullable
+    TorrentSnapshot getSnapshot(@NonNull String id);
+
+    /*
+     * Visible at once, also when the engine is busy
+     */
+
+    void setPausedManually(@NonNull List<String> ids, boolean paused);
+
+    /*
+     * Torrents with a higher priority start first and get more connections
+     */
+
+    void applyPriorities(@NonNull ToIntFunction<String> priority);
+
+    /*
+     * Makes the list show changes that didn't come from the engine
+     */
+
+    void notifyTorrentsUpdated();
 }

@@ -33,6 +33,7 @@ import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 
 /*
  * Parser of blacklist IP addresses in DAT and P2P formats.
@@ -78,7 +79,7 @@ class IPFilterParser
             else if (pathStr.endsWith(".p2p"))
                 ruleCount = parseP2P(is, filter);
 
-        } catch (IOException | UnknownUriException e) {
+        } catch (IOException | UncheckedIOException | UnknownUriException e) {
             Log.e(TAG, Log.getStackTraceString(e));
             return ruleCount;
 
@@ -98,16 +99,7 @@ class IPFilterParser
         int ruleCount = 0;
         long lineNum = 0;
         int parseErrorCount = 0;
-        LineIterator it;
-
-        try {
-            it = IOUtils.lineIterator(is, "UTF-8");
-
-        } catch (IOException e) {
-            Log.e(TAG, Log.getStackTraceString(e));
-
-            return ruleCount;
-        }
+        LineIterator it = IOUtils.lineIterator(is, "UTF-8");
 
         while (it.hasNext()) {
             lineNum++;
@@ -182,16 +174,7 @@ class IPFilterParser
         int ruleCount = 0;
         long lineNum = 0;
         int parseErrorCount = 0;
-        LineIterator it;
-
-        try {
-            it = IOUtils.lineIterator(is, "UTF-8");
-
-        } catch (IOException e) {
-            Log.e(TAG, Log.getStackTraceString(e));
-
-            return ruleCount;
-        }
+        LineIterator it = IOUtils.lineIterator(is, "UTF-8");
 
         while (it.hasNext()) {
             lineNum++;

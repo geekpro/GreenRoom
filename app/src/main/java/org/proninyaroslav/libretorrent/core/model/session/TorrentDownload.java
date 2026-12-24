@@ -31,7 +31,9 @@ import org.proninyaroslav.libretorrent.core.model.data.TrackerInfo;
 import org.proninyaroslav.libretorrent.core.model.data.metainfo.TorrentMetaInfo;
 import org.proninyaroslav.libretorrent.core.model.stream.TorrentStream;
 
+import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import io.reactivex.rxjava3.core.Completable;
@@ -73,7 +75,22 @@ public interface TorrentDownload
 
     long getUploadSpeed();
 
+    boolean hasMetadata();
+
     void remove(boolean withFiles);
+
+    /*
+     * Removes the torrent and only the given files
+     */
+
+    void removeWithFiles(@NonNull Map<String, File> files);
+
+    /*
+     * All files of the torrent, whether they exist or not. See DownloadedFiles for the keys
+     */
+
+    @NonNull
+    Map<String, File> getFiles();
 
     long getActiveTime();
 
@@ -96,6 +113,39 @@ public interface TorrentDownload
     int getTotalLeechers();
 
     void requestTrackerAnnounce();
+
+    /*
+     * Remembers the connected peers for reconnect()
+     */
+
+    void rememberPeers();
+
+    /*
+     * Announces to the trackers and DHT and connects to the remembered peers again.
+     * Does nothing if the torrent is paused.
+     */
+
+    void reconnect();
+
+    /*
+     * Closes all connections and connects again, now with the current settings
+     */
+
+    void renewConnections();
+
+    /*
+     * Data that arrived since the app was started, in bytes
+     */
+
+    long getArrivedBytes();
+
+    /*
+     * -1 if it is finished
+     */
+
+    int getQueuePosition();
+
+    void setQueuePosition(int position);
 
     Set<String> getTrackersUrl();
 

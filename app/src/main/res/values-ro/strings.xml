@@ -424,11 +424,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Pornire automată</string>
     <string name="pref_autostart_summary">Rulează aplicația după pornirea dispozitivului.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Doar conectări necontorizate</string>
-    <string name="pref_umnetered_connections_only_summary">Utilizati numai conexiuni fara o limita (de exemplu, Wi-Fi sau Ethernet).</string>
-    <string name="pref_enable_roaming_title">Roaming</string>
-    <string name="pref_enable_roaming_summary">Descărcați numai dacă dispozitivul nu este în roaming.</string>
     <string name="pref_power_management_category">Management de consum</string>
     <string name="pref_keep_alive_title">Lucrați în continuare</string>
     <string name="pref_keep_alive_summary">Lasa aplicatia mergand in fundal. (Dar tot respecta inchiderea aplicatiei cand toate descarcarile sunt terminate.)</string>
@@ -512,10 +507,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 ore</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 ore</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 zi</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Doar pe conectiuni necontorizate</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Actualizați doar prin conexiuni fara limita (de exemplu, Wi-Fi sau Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Roaming</string>
     <string name="pref_feed_keep_items_time_title">Păstrați articole</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 zi</string>
@@ -538,9 +529,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">Portul sau numele gazdei selectate pentru streaming care nu sunt ocupate sau incorecte.</string>
     <!-- About dialog -->
-    <string name="about_title">Despre</string>
-    <string name="about_description">Pentru mai multe informații și pentru cum sa contribui la proiect accesați: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent este un libre copiat dupa abandonare (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) client de torrent pentru Android 4+, bazat pe biblioteca libtorrent (wrapper de Java &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Istoricul modificărilor</string>
     <string name="folder">Dosar</string>
     <string name="error_open_torrent">Nu se poate deschide torrent-ul</string>
     <string name="pref_foreground_notify_status_filter_entries_1">Descărcare…</string>

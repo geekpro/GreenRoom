@@ -32,8 +32,53 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            style="@style/TextAppearance.App.SectionTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:drawablePadding="8dp"
+                            android:gravity="center_vertical"
+                            android:text="@string/info_size"
+                            app:drawableStartCompat="@drawable/ic_storage_24px" />
+
+                        <TextView
+                            android:id="@+id/size"
+                            style="?attr/textAppearanceBodyLarge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginBottom="8dp"
+                            app:torrentFilesCount="@{viewModel.info.torrentInfo.filePriorities.length}"
+                            app:torrentFilesSize="@{viewModel.info.torrentInfo.totalBytes}"
+                            tools:text="1 MB • 1 file" />
+
+                        <TextView
+                            android:id="@+id/free_space"
+                            style="?attr/textAppearanceBodySmall"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical"
+                            app:fileSize="@{viewModel.info.storageFreeSpace}"
+                            app:formatFileSize="@{@string/free_space}"
+                            tools:text="100 GB free" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp">
@@ -78,10 +123,10 @@
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp">
@@ -130,10 +175,10 @@
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp">
@@ -156,107 +201,34 @@
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent" />
 
-                        <androidx.constraintlayout.helper.widget.Flow
-                            android:id="@+id/options_flow"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            app:constraint_referenced_ids="sequential_download,download_first_last_pieces"
-                            app:flow_horizontalAlign="start"
-                            app:flow_horizontalBias="-1"
-                            app:flow_horizontalGap="16dp"
-                            app:flow_horizontalStyle="packed"
-                            app:flow_wrapMode="chain"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@+id/label_options" />
-
-                        <CheckBox
+                        <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/sequential_download"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="@={viewModel.mutableParams.sequentialDownload}"
-                            android:text="@string/sequential_download" />
-
-                        <CheckBox
-                            android:id="@+id/download_first_last_pieces"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="@={viewModel.mutableParams.firstLastPiecePriority}"
-                            android:text="@string/download_first_last_pieces" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp">
-
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_margin="16dp">
-
-                        <TextView
-                            android:id="@+id/tags_label"
-                            style="@style/TextAppearance.App.SectionTitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="8dp"
-                            android:gravity="center_vertical"
-                            android:text="@string/tags"
-                            app:drawableStartCompat="@drawable/ic_label_24px"
-                            app:layout_constraintBottom_toTopOf="@id/tags_chip_group"
-                            app:layout_constraintEnd_toStartOf="@id/add_tag_button"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-
-                        <com.google.android.material.chip.ChipGroup
-                            android:id="@+id/tags_chip_group"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            app:layout_constraintEnd_toStartOf="@id/add_tag_button"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/tags_label" />
-
-                        <TextView
-                            android:id="@+id/empty_tags_placeholder"
-                            style="?attr/textAppearanceBodyLarge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:text="@string/no_tags"
-                            app:layout_constraintEnd_toStartOf="@id/add_tag_button"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintTop_toBottomOf="@id/tags_label" />
-
-                        <Button
-                            android:id="@+id/add_tag_button"
-                            style="?attr/materialIconButtonFilledTonalStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
                             android:layout_marginTop="8dp"
-                            android:contentDescription="@string/add_tag"
-                            app:icon="@drawable/ic_add_24px"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            android:checked="@={viewModel.mutableParams.sequentialDownload}"
+                            android:text="@string/sequential_download"
+                            app:layout_constraintTop_toBottomOf="@+id/label_options" />
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/download_first_last_pieces"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="@={viewModel.mutableParams.firstLastPiecePriority}"
+                            android:text="@string/download_first_last_pieces"
+                            app:layout_constraintTop_toBottomOf="@+id/sequential_download" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:padding="16dp">
 
@@ -264,37 +236,43 @@
                             style="@style/TextAppearance.App.SectionTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
                             android:drawablePadding="8dp"
                             android:gravity="center_vertical"
-                            android:text="@string/torrent_size"
-                            app:drawableStartCompat="@drawable/ic_storage_24px" />
+                            android:text="@string/info_session"
+                            app:drawableStartCompat="@drawable/ic_speed_24px" />
 
                         <TextView
-                            android:id="@+id/size"
+                            android:id="@+id/session_download"
                             style="?attr/textAppearanceBodyLarge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginBottom="8dp"
-                            app:torrentFilesCount="@{viewModel.info.torrentInfo.filePriorities.length}"
-                            app:torrentFilesSize="@{viewModel.info.torrentInfo.totalBytes}"
-                            tools:text="1 MB • 1 file" />
+                            android:layout_marginTop="8dp" />
 
                         <TextView
-                            android:id="@+id/free_space"
-                            style="?attr/textAppearanceBodySmall"
+                            android:id="@+id/session_upload"
+                            style="?attr/textAppearanceBodyLarge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            app:fileSize="@{viewModel.info.storageFreeSpace}"
-                            app:formatFileSize="@{@string/free_space}"
-                            tools:text="100 GB free" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            android:layout_marginTop="8dp" />
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                        <TextView
+                            android:id="@+id/session_dht"
+                            style="?attr/textAppearanceBodyLarge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp" />
+
+                        <TextView
+                            android:id="@+id/session_port"
+                            style="?attr/textAppearanceBodyLarge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginBottom="8dp">
@@ -324,10 +302,10 @@
                             android:textIsSelectable="true"
                             tools:text="0921fc408ccc3f273dbdf5adeefc2c252d6413380cf06345c1514b5300b243e8" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginBottom="8dp">
@@ -356,10 +334,10 @@
                             app:formatDate="@{viewModel.info.torrent.dateAdded}"
                             tools:text="01.01.2016" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginBottom="8dp"
@@ -390,10 +368,10 @@
                             app:formatDate="@{viewModel.info.metaInfo.creationDate}"
                             tools:text="01.01.2016" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginBottom="8dp"
@@ -426,10 +404,10 @@
                             android:textIsSelectable="true"
                             tools:text="Comment https://google.com" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/App.Components.MaterialCard.Filled.SurfaceVariant"
+                <LinearLayout
+                    style="@style/App.Tile"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginBottom="8dp"
@@ -460,7 +438,7 @@
                             android:textIsSelectable="true"
                             tools:text="LibreTorrent" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>

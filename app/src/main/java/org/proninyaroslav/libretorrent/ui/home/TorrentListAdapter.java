@@ -20,141 +20,139 @@
 package org.proninyaroslav.libretorrent.ui.home;
 
 import android.content.res.ColorStateList;
-import android.text.format.DateUtils;
+import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
+import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.recyclerview.selection.ItemDetailsLookup;
-import androidx.recyclerview.selection.ItemKeyProvider;
-import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
+
 
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentStateCode;
-import org.proninyaroslav.libretorrent.core.utils.Utils;
-import org.proninyaroslav.libretorrent.databinding.ItemTorrentListBinding;
-import org.proninyaroslav.libretorrent.ui.Selectable;
+import org.proninyaroslav.libretorrent.ui.customviews.SegmentedProgressView;
+import org.proninyaroslav.libretorrent.ui.customviews.TorrentStatusLine;
 
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.List;
+import java.util.Objects;
 
-public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentListAdapter.ViewHolder>
-        implements Selectable<TorrentListItem> {
+/*
+ * Torrent tiles. All three sizes use the same view ids, a size only changes the layout.
+ */
+
+public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentListAdapter.ViewHolder> {
+    /* Partial updates: only the changed part of a tile is redrawn */
+    private static final Object PAYLOAD_INFO = new Object();
+    private static final Object PAYLOAD_SELECTION = new Object();
+
     private final ClickListener listener;
-    private SelectionTracker<TorrentListItem> selectionTracker;
-    private final AtomicReference<TorrentListItem> curOpenItem = new AtomicReference<>();
-    private boolean onBind = false;
+    @LayoutRes
+    private int tileLayout = R.layout.item_torrent_list;
+    @Nullable
+    private String openTorrentId;
 
-    public TorrentListAdapter(ClickListener listener) {
+    public TorrentListAdapter(@NonNull ClickListener listener) {
         super(diffCallback);
 
         this.listener = listener;
     }
 
-    public void setSelectionTracker(SelectionTracker<TorrentListItem> selectionTracker) {
-        this.selectionTracker = selectionTracker;
+    /*
+     * Returns true if the size was changed
+     */
+
+    public boolean setTileSize(@NonNull String size) {
+        int layout = switch (size) {
+            case "compact" -> R.layout.item_torrent_list_compact;
+            case "half" -> R.layout.item_torrent_list_half;
+            default -> R.layout.item_torrent_list;
+        };
+        if (layout == tileLayout) {
+            return false;
+        }
+        tileLayout = layout;
+        notifyDataSetChanged();
+        return true;
+    }
+
+    public void onSelectionChanged() {
+        notifyItemRangeChanged(0, getItemCount(), PAYLOAD_SELECTION);
+    }
+
+    public void markAsOpen(@Nullable String torrentId) {
+        if (Objects.equals(openTorrentId, torrentId)) {
+            return;
+        }
+        openTorrentId = torrentId;
+        notifyItemRangeChanged(0, getItemCount(), PAYLOAD_INFO);
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return tileLayout;
     }
 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        var binding = ItemTorrentListBinding.inflate(inflater, parent, false);
-
-        return new ViewHolder(binding);
+        return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(viewType, parent, false));
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        onBind = true;
-
         var item = getItem(position);
-
-        if (selectionTracker != null) {
-            holder.setSelected(selectionTracker.isSelected(item), selectionTracker.hasSelection());
-        }
-
-        boolean isOpened = false;
-        TorrentListItem currTorrent = curOpenItem.get();
-        if (currTorrent != null) {
-            isOpened = item.torrentId.equals(currTorrent.torrentId);
-        }
-
-        holder.bind(item, isOpened, listener);
-
-        onBind = false;
+        holder.bindSelection(item, listener);
+        holder.bind(item, item.torrentId.equals(openTorrentId), listener);
     }
 
     @Override
-    public TorrentListItem getItemKey(int position) {
-        if (position < 0 || position >= getCurrentList().size()) {
-            return null;
-        }
-
-        return getItem(position);
-    }
-
-    @Override
-    public int getItemPosition(TorrentListItem key) {
-        return getCurrentList().indexOf(key);
-    }
-
-    public void markAsOpen(@Nullable String torrentId) {
-        var prevItem = curOpenItem.getAndSet(
-                torrentId == null ? null : new TorrentListItem(torrentId)
-        );
-        if (onBind) {
-            return;
-        }
-        int position = getItemPosition(prevItem);
-        if (position >= 0) {
-            notifyItemChanged(position);
-        }
-
-        var item = curOpenItem.get();
-        if (item != null) {
-            position = getItemPosition(item);
-            if (position >= 0) {
-                notifyItemChanged(position);
-            }
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.size() == 1 && payloads.get(0) == PAYLOAD_SELECTION) {
+            holder.bindSelection(getItem(position), listener);
+        } else {
+            onBindViewHolder(holder, position);
         }
     }
 
-    interface ViewHolderWithDetails {
-        ItemDetails getItemDetails();
-    }
+    public static class ViewHolder extends RecyclerView.ViewHolder {
+        private final MaterialCardView card;
+        private final MaterialCheckBox select;
+        private final MaterialButton pauseButton;
+        private final SegmentedProgressView progress;
+        private final TextView name;
+        private final TorrentStatusLine status;
+        private final TextView error;
+        private final ColorStateList cardBackground;
+        private final int openBackground;
 
-    public static class ViewHolder extends RecyclerView.ViewHolder
-            implements ViewHolderWithDetails {
-        private final ItemTorrentListBinding binding;
-        ColorStateList pauseButtonBackground;
-        ColorStateList cardBackground;
-        int progressTrackColor;
-        /* For selection support */
-        private TorrentListItem selectionKey;
-        private boolean isSelected;
-        private boolean hasSelection;
+        ViewHolder(@NonNull View view) {
+            super(view);
 
-        ViewHolder(ItemTorrentListBinding binding) {
-            super(binding.getRoot());
-
-            this.binding = binding;
-            pauseButtonBackground = binding.pauseButton.getBackgroundTintList();
-            cardBackground = binding.card.getCardBackgroundColor();
-            progressTrackColor = binding.progress.getTrackColor();
+            card = view.findViewById(R.id.card);
+            select = view.findViewById(R.id.select);
+            pauseButton = view.findViewById(R.id.pause_button);
+            progress = view.findViewById(R.id.progress);
+            name = view.findViewById(R.id.name);
+            error = view.findViewById(R.id.error);
+            status = view.findViewById(R.id.status_line);
+            cardBackground = card.getCardBackgroundColor();
+            openBackground = MaterialColors.getColor(view, R.attr.colorSurfaceContainerHigh);
 
             /*
              * The pause/resume icon relies on the button being checkable, but that
@@ -162,136 +160,189 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
              * reading the (state-dependent) contentDescription. Hide the checkable
              * state from accessibility while keeping it for the icon animation.
              */
-            ViewCompat.setAccessibilityDelegate(binding.pauseButton, new AccessibilityDelegateCompat() {
+            ViewCompat.setAccessibilityDelegate(pauseButton, new AccessibilityDelegateCompat() {
                 @Override
-                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
+                public void onInitializeAccessibilityNodeInfo(@NonNull View host,
+                                                              @NonNull AccessibilityNodeInfoCompat info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     info.setCheckable(false);
                 }
             });
         }
 
-        void bind(TorrentListItem item, boolean isOpened, ClickListener listener) {
+        void bindSelection(@NonNull TorrentListItem item, @NonNull ClickListener listener) {
+            select.setOnCheckedChangeListener(null);
+            select.setChecked(listener.isItemSelected(item));
+            select.setOnCheckedChangeListener((v, checked) -> listener.onItemSelected(item, checked));
+        }
+
+        void bind(@NonNull TorrentListItem item, boolean isOpened, @NonNull ClickListener listener) {
             var context = itemView.getContext();
-            selectionKey = item;
 
-            /*
-             * Only expose the card's checked state to accessibility while a
-             * multi-selection is actually in progress, otherwise every item
-             * is announced as "not selected" even outside of selection mode.
-             */
-            binding.card.setCheckable(hasSelection);
-            binding.card.setChecked(isSelected);
-            binding.card.setOnClickListener((v) -> {
-                /* Skip selecting and deselecting */
-                if (isSelected) {
-                    return;
-                }
+            card.setOnClickListener((v) -> listener.onItemClicked(item));
+            card.setCardBackgroundColor(isOpened ? ColorStateList.valueOf(openBackground) : cardBackground);
 
-                if (listener != null) {
-                    listener.onItemClicked(item);
-                }
-            });
-
-            var pauseButton = (MaterialButton) binding.pauseButton;
-            boolean isPaused = item.stateCode == TorrentStateCode.PAUSED;
-            pauseButton.setChecked(!isPaused);
-            pauseButton.setContentDescription(context.getString(
-                    isPaused ? R.string.resume_torrent : R.string.pause_torrent
-            ));
+            boolean isPaused = item.isPaused();
+            if (pauseButton.isChecked() == isPaused) {
+                pauseButton.setChecked(!isPaused);
+            }
+            setDescription(pauseButton, context.getString(
+                    isPaused ? R.string.resume_torrent : R.string.pause_torrent));
             pauseButton.setOnClickListener((v) -> {
-                if (listener != null) {
-                    listener.onItemPauseClicked(item);
-                }
+                /* The icon changes together with the real state */
+                pauseButton.setChecked(!isPaused);
+                listener.onItemPauseClicked(item);
             });
 
-            binding.name.setText(item.name);
+            setText(name, item.name);
+            setDescription(select, context.getString(R.string.tile_select, item.name));
 
-            if (item.progress == 100
-                    || item.stateCode == TorrentStateCode.UNKNOWN
-                    || item.progress == 0 && item.stateCode == TorrentStateCode.STOPPED) {
-                binding.progress.setVisibility(View.GONE);
+            progress.setProgress(getProgressMode(item),
+                    item.totalBytes <= 0 ? 0 : (double) item.receivedBytes / item.totalBytes);
+
+            status.setTexts(getState(item), getNote(item), getNumbers(item), context.getString(R.string.tile_speeds,
+                    Formatter.formatShortFileSize(context, item.downloadSpeed),
+                    Formatter.formatShortFileSize(context, item.uploadSpeed)));
+
+            if (item.error == null) {
+                error.setVisibility(View.GONE);
             } else {
-                binding.progress.setVisibility(View.VISIBLE);
+                setText(error, context.getString(R.string.error_template, item.error));
+                error.setVisibility(View.VISIBLE);
             }
+        }
 
-            if (item.stateCode == TorrentStateCode.DOWNLOADING_METADATA) {
-                binding.progress.setIndeterminate(true);
-            } else {
-                binding.progress.setIndeterminate(false);
-                binding.progress.setProgress(item.progress);
+        private static SegmentedProgressView.Mode getProgressMode(TorrentListItem item) {
+            if (item.isCompleted()) {
+                return SegmentedProgressView.Mode.COMPLETE;
             }
-
-            String statusString = switch (item.stateCode) {
-                case DOWNLOADING -> context.getString(R.string.torrent_status_downloading);
-                case SEEDING -> context.getString(R.string.torrent_status_seeding);
-                case PAUSED -> context.getString(R.string.torrent_status_paused);
-                case STOPPED -> context.getString(R.string.torrent_status_stopped);
-                case FINISHED -> context.getString(R.string.torrent_status_finished);
-                case CHECKING -> context.getString(R.string.torrent_status_checking);
-                case DOWNLOADING_METADATA ->
-                        context.getString(R.string.torrent_status_downloading_metadata);
-                default -> "";
+            if (item.stalled) {
+                return SegmentedProgressView.Mode.IDLE;
+            }
+            return switch (item.stateCode) {
+                case DOWNLOADING_METADATA -> SegmentedProgressView.Mode.SEARCHING;
+                case CHECKING -> item.waitingForCheck
+                        ? SegmentedProgressView.Mode.IDLE
+                        : SegmentedProgressView.Mode.ACTIVE;
+                case DOWNLOADING -> item.downloadSpeed > 0
+                        ? SegmentedProgressView.Mode.ACTIVE
+                        : SegmentedProgressView.Mode.WAITING;
+                default -> SegmentedProgressView.Mode.IDLE;
             };
-            binding.status.setText(statusString);
-
-            String totalBytes = Formatter.formatFileSize(context, item.totalBytes);
-            String receivedBytes;
-            String ETA;
-            if (item.ETA >= TorrentInfo.MAX_ETA) {
-                ETA = "• " + Utils.INFINITY_SYMBOL;
-            } else if (item.ETA == 0) {
-                ETA = "";
-            } else {
-                ETA = "• " + DateUtils.formatElapsedTime(item.ETA);
-            }
-
-            if (item.progress == 100) {
-                receivedBytes = totalBytes;
-            } else {
-                receivedBytes = Formatter.formatFileSize(context, item.receivedBytes);
-            }
-
-            binding.downloadCounter.setText(context.getString(R.string.download_counter_ETA_template, receivedBytes, totalBytes,
-                    (item.totalBytes == 0 ? 0 : item.progress), ETA));
-
-            String downloadSpeed = Formatter.formatFileSize(context, item.downloadSpeed);
-            String uploadSpeed = Formatter.formatFileSize(context, item.uploadSpeed);
-            binding.downloadUploadSpeed.setText(context.getString(R.string.download_upload_speed_template, downloadSpeed, uploadSpeed));
-
-            binding.peers.setText(context.getString(R.string.peers_template, item.peers, item.totalPeers));
-
-            if (item.error != null) {
-                binding.errorContainer.setVisibility(View.VISIBLE);
-                binding.error.setText(context.getString(R.string.error_template, item.error));
-            } else {
-                binding.errorContainer.setVisibility(View.GONE);
-            }
-
-            applyOpenItemStyle(isOpened);
         }
 
-        private void applyOpenItemStyle(boolean isOpened) {
-            if (isOpened) {
-                binding.card.setCardBackgroundColor(MaterialColors.getColor(binding.getRoot(), R.attr.colorPrimaryContainer));
-                var colorSurface = MaterialColors.getColor(binding.getRoot(), R.attr.colorSurface);
-                binding.pauseButton.setBackgroundTintList(ColorStateList.valueOf(colorSurface));
-                binding.progress.setTrackColor(colorSurface);
-            } else {
-                binding.card.setCardBackgroundColor(cardBackground);
-                binding.pauseButton.setBackgroundTintList(pauseButtonBackground);
-                binding.progress.setTrackColor(progressTrackColor);
+        /*
+         * The state in words, and how far it is
+         */
+
+        private String getState(TorrentListItem item) {
+            int res = switch (item.stateCode) {
+                case DOWNLOADING -> item.stalled
+                        ? R.string.torrent_status_stalled
+                        : R.string.torrent_status_downloading;
+                case SEEDING -> R.string.torrent_status_seeding;
+                case PAUSED, FINISHED -> R.string.torrent_status_paused;
+                case CHECKING -> R.string.torrent_status_checking;
+                case DOWNLOADING_METADATA -> R.string.torrent_status_downloading_metadata;
+                case QUEUED -> R.string.torrent_status_queued;
+                case STOPPED -> item.error == null
+                        ? R.string.torrent_status_loading
+                        : R.string.torrent_status_stopped;
+                default -> R.string.torrent_status_loading;
+            };
+            String state = itemView.getContext().getString(res);
+            return item.totalBytes <= 0
+                    ? state
+                    : itemView.getContext().getString(R.string.tile_state, state, item.progress);
+        }
+
+        /*
+         * What a check waits for, or what the search for peers has found
+         */
+
+        private String getNote(TorrentListItem item) {
+            var context = itemView.getContext();
+            if (item.waitingForCheck) {
+                return context.getString(R.string.torrent_status_checking_later);
+            }
+            return switch (item.peerSearch) {
+                case SEARCHING -> context.getString(R.string.peer_search_running);
+                /* Found are those a tracker named. Many of them can't be reached or have left */
+                case PEERS_FOUND -> {
+                    int found = Math.max(item.totalPeers, item.peers);
+                    String text = context.getResources()
+                            .getQuantityString(R.plurals.peer_search_found, found, found);
+                    yield text + ", " + (item.peers > 0
+                            ? context.getString(R.string.peer_search_connected, item.peers)
+                            : context.getString(R.string.peer_search_none_connected));
+                }
+                case NO_PEERS -> context.getString(R.string.peer_search_nobody);
+                case NO_ANSWER -> context.getString(R.string.peer_search_no_answer);
+                case NONE -> "";
+            };
+        }
+
+        /*
+         * How much of how much, how long it still takes, and the connected peers
+         */
+
+        private String getNumbers(TorrentListItem item) {
+            String amount = getAmount(item);
+            boolean isActive = switch (item.stateCode) {
+                case DOWNLOADING, DOWNLOADING_METADATA, SEEDING -> true;
+                default -> false;
+            };
+            /* The result of a search says it already */
+            if (!isActive || item.peerSearch == TorrentInfo.PeerSearch.PEERS_FOUND) {
+                return amount;
+            }
+            String peers = itemView.getContext().getResources()
+                    .getQuantityString(R.plurals.tile_peers, item.peers, item.peers);
+            /* Not torn apart at the end of a line */
+            peers = peers.replace(' ', '\u00A0');
+            return amount.isEmpty() ? peers : amount + ", " + peers;
+        }
+
+        private String getAmount(TorrentListItem item) {
+            if (item.totalBytes <= 0) {
+                return "";
+            }
+            var context = itemView.getContext();
+            String total = Formatter.formatFileSize(context, item.totalBytes);
+            String received = item.isCompleted()
+                    ? total
+                    : Formatter.formatFileSize(context, item.receivedBytes);
+            String numbers = context.getString(R.string.tile_numbers, received, total);
+            boolean hasEta = item.stateCode == TorrentStateCode.DOWNLOADING
+                    && !item.stalled
+                    && item.ETA > 0
+                    && item.ETA < TorrentInfo.MAX_ETA;
+            return hasEta ? numbers + ", " + formatEta(item.ETA) : numbers;
+        }
+
+        private String formatEta(long seconds) {
+            var context = itemView.getContext();
+            long hours = seconds / 3600;
+            long minutes = seconds / 60 % 60;
+            if (seconds < 60) {
+                return context.getString(R.string.tile_eta_seconds, seconds);
+            }
+            return hours > 0
+                    ? context.getString(R.string.tile_eta_hours, hours, minutes, seconds % 60)
+                    : context.getString(R.string.tile_eta, minutes, seconds % 60);
+        }
+
+        /* Setting a text makes Android measure and draw the view again, even if it is the same */
+        private static void setText(TextView view, String text) {
+            if (!TextUtils.equals(view.getText(), text)) {
+                view.setText(text);
             }
         }
 
-        private void setSelected(boolean isSelected, boolean hasSelection) {
-            this.isSelected = isSelected;
-            this.hasSelection = hasSelection;
-        }
-
-        @Override
-        public ItemDetails getItemDetails() {
-            return new ItemDetails(selectionKey, getBindingAdapterPosition());
+        private static void setDescription(View view, String text) {
+            if (!TextUtils.equals(view.getContentDescription(), text)) {
+                view.setContentDescription(text);
+            }
         }
     }
 
@@ -299,6 +350,10 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
         void onItemClicked(@NonNull TorrentListItem item);
 
         void onItemPauseClicked(@NonNull TorrentListItem item);
+
+        boolean isItemSelected(@NonNull TorrentListItem item);
+
+        void onItemSelected(@NonNull TorrentListItem item, boolean selected);
     }
 
     public static final DiffUtil.ItemCallback<TorrentListItem> diffCallback = new DiffUtil.ItemCallback<>() {
@@ -313,73 +368,11 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
                                        @NonNull TorrentListItem newItem) {
             return oldItem.equals(newItem);
         }
+
+        @Override
+        public Object getChangePayload(@NonNull TorrentListItem oldItem,
+                                       @NonNull TorrentListItem newItem) {
+            return PAYLOAD_INFO;
+        }
     };
-
-    /*
-     * Selection support stuff
-     */
-
-    public static final class KeyProvider extends ItemKeyProvider<TorrentListItem> {
-        private final Selectable<TorrentListItem> selectable;
-
-        KeyProvider(Selectable<TorrentListItem> selectable) {
-            super(SCOPE_MAPPED);
-
-            this.selectable = selectable;
-        }
-
-        @Nullable
-        @Override
-        public TorrentListItem getKey(int position) {
-            return selectable.getItemKey(position);
-        }
-
-        @Override
-        public int getPosition(@NonNull TorrentListItem key) {
-            return selectable.getItemPosition(key);
-        }
-    }
-
-    public static final class ItemDetails extends ItemDetailsLookup.ItemDetails<TorrentListItem> {
-        private final TorrentListItem selectionKey;
-        private final int adapterPosition;
-
-        ItemDetails(TorrentListItem selectionKey, int adapterPosition) {
-            this.selectionKey = selectionKey;
-            this.adapterPosition = adapterPosition;
-        }
-
-        @Nullable
-        @Override
-        public TorrentListItem getSelectionKey() {
-            return selectionKey;
-        }
-
-        @Override
-        public int getPosition() {
-            return adapterPosition;
-        }
-    }
-
-    public static class ItemLookup extends ItemDetailsLookup<TorrentListItem> {
-        private final RecyclerView recyclerView;
-
-        ItemLookup(RecyclerView recyclerView) {
-            this.recyclerView = recyclerView;
-        }
-
-        @Nullable
-        @Override
-        public ItemDetails<TorrentListItem> getItemDetails(@NonNull MotionEvent e) {
-            View view = recyclerView.findChildViewUnder(e.getX(), e.getY());
-            if (view != null) {
-                RecyclerView.ViewHolder viewHolder = recyclerView.getChildViewHolder(view);
-                if (viewHolder instanceof ViewHolderWithDetails v) {
-                    return v.getItemDetails();
-                }
-            }
-
-            return null;
-        }
-    }
 }

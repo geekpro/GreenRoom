@@ -19,6 +19,7 @@
 
 package org.proninyaroslav.libretorrent.ui.addlink;
 
+import java.util.Locale;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
@@ -222,8 +223,12 @@ public class AddLinkDialog extends DialogFragment {
             return;
         }
 
-        var action = NavBarFragmentDirections.actionAddTorrent(Uri.parse(s));
-        activity.getRootNavController().navigate(action);
+        if (s.toLowerCase(Locale.ROOT).startsWith("magnet:")) {
+            activity.addMagnet(s);
+        } else {
+            var action = NavBarFragmentDirections.actionAddTorrent(Uri.parse(s));
+            activity.getRootNavController().navigate(action);
+        }
         dismiss();
     }
 

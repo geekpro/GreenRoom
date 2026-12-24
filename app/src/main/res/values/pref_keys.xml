@@ -12,10 +12,9 @@
     <string name="pref_key_streaming_settings" translatable="false">pref_key_streaming_settings</string>
 
     <!-- Main activity local preferences -->
-    <string name="pref_key_drawer_status_selected_items" translatable="false">pref_key_drawer_status_selected_items</string>
     <string name="pref_key_drawer_sorting_selected_item" translatable="false">pref_key_drawer_sorting_selected_item</string>
     <string name="pref_key_drawer_sorting_direction" translatable="false">pref_key_drawer_sorting_direction</string>
-    <string name="pref_key_drawer_date_added_selected_items" translatable="false">pref_key_drawer_date_added_selected_items</string>
+    <string name="pref_key_info_pane" translatable="false">pref_key_info_pane</string>
     <string name="pref_key_drawer_tags_selected_items" translatable="false">pref_key_drawer_tags_selected_items</string>
 
     <!-- Logging -->
@@ -29,6 +28,13 @@
 
     <!-- Filemanager -->
     <string name="pref_key_filemanager_last_dir" translatable="false">pref_key_filemanager_last_dir</string>
+    <!-- GreenRoom -->
+    <string name="pref_key_ui_refresh_interval" translatable="false">pref_key_ui_refresh_interval</string>
+    <string name="pref_key_tile_size" translatable="false">pref_key_tile_size</string>
+    <string name="pref_key_require_encryption" translatable="false">pref_key_require_encryption</string>
+    <string name="pref_key_stall_recovery" translatable="false">pref_key_stall_recovery</string>
+    <string name="pref_key_remove_when_seeding" translatable="false">pref_key_remove_when_seeding</string>
+    <string name="pref_key_fixed_port" translatable="false">pref_key_fixed_port</string>
     <!-- Storage settings -->
     <string name="pref_key_save_torrents_in" translatable="false">pref_key_save_torrents_in</string>
     <string name="pref_key_move_after_download" translatable="false">pref_key_move_after_download</string>
@@ -68,8 +74,6 @@
     <string name="pref_key_battery_control" translatable="false">pref_key_battery_control</string>
     <string name="pref_key_custom_battery_control" translatable="false">pref_key_custom_battery_control</string>
     <string name="pref_key_custom_battery_control_value" translatable="false">pref_key_custom_battery_control_value_v2</string>
-    <string name="pref_key_unmetered_connections_only" translatable="false">pref_key_wifi_only</string>
-    <string name="pref_key_enable_roaming" translatable="false">pref_key_enable_roaming</string>
     <string name="pref_key_default_trackers_list" translatable="false">pref_key_default_trackers_list</string>
     <string name="pref_key_foreground_notify_status_filter" translatable="false">pref_key_foreground_notify_status_filter</string>
     <string name="pref_key_foreground_notify_sorting" translatable="false">pref_key_foreground_notify_sorting</string>
@@ -111,8 +115,6 @@
     <!-- Feed settings -->
     <string name="pref_key_feed_auto_refresh" translatable="false">pref_key_feed_auto_refresh</string>
     <string name="pref_key_feed_refresh_interval" translatable="false">pref_key_feed_refresh_interval</string>
-    <string name="pref_key_feed_auto_refresh_unmetered_connections_only" translatable="false">pref_key_feed_auto_refresh_wifi_only</string>
-    <string name="pref_key_feed_auto_refresh_enable_roaming" translatable="false">pref_key_feed_auto_refresh_enable_roaming</string>
     <string name="pref_key_feed_keep_items_time" translatable="false">pref_key_feed_keep_items_time</string>
     <string name="pref_key_feed_start_torrents" translatable="false">pref_key_feed_start_torrents</string>
     <string name="pref_key_feed_remove_duplicates" translatable="false">pref_key_feed_remove_duplicates</string>
@@ -133,4 +135,6 @@
     <string name="pref_key_ask_manage_all_access_permission" translatable="false">pref_key_ask_manage_all_access_permission</string>
     <string name="pref_key_show_manage_all_files_warning_dialog" translatable="false">pref_key_show_manage_all_files_warning_dialog</string>
     <string name="pref_key_ask_notification_permission" translatable="false">pref_key_ask_notification_permission</string>
+    <string name="pref_key_show_total_speeds" translatable="false">pref_key_show_total_speeds</string>
+    <string name="pref_key_network_was_blocked" translatable="false">pref_key_network_was_blocked</string>
 </resources>

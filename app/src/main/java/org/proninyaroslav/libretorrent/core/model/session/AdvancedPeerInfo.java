@@ -32,6 +32,8 @@ public class AdvancedPeerInfo extends PeerInfo
     protected int port;
     protected PieceIndexBitfield pieces;
     protected boolean isUtp;
+    protected boolean isConnected;
+    protected boolean isEncrypted;
 
     public AdvancedPeerInfo(peer_info p)
     {
@@ -39,7 +41,11 @@ public class AdvancedPeerInfo extends PeerInfo
 
         port = p.remote_endpoint().port();
         pieces = new PieceIndexBitfield(p.get_pieces());
-        isUtp = p.getFlags().and_(peer_info.utp_socket).non_zero();
+        var flags = p.getFlags();
+        isUtp = flags.and_(peer_info.utp_socket).non_zero();
+        isConnected = !flags.and_(peer_info.connecting.or_(peer_info.handshake)).non_zero();
+        /* Not plaintext_encrypted: that hides only the beginning of the connection, not the data */
+        isEncrypted = flags.and_(peer_info.rc4_encrypted.or_(peer_info.ssl_socket)).non_zero();
     }
 
     public int port()
@@ -61,5 +67,23 @@ public class AdvancedPeerInfo extends PeerInfo
     public boolean isUtp()
     {
         return isUtp;
+    }
+
+    /*
+     * False while the connection is still being made. Only then it is known if it is encrypted
+     */
+
+    public boolean isConnected()
+    {
+        return isConnected;
+    }
+
+    /*
+     * Everything that is sent and received, as this connection really is, whatever the settings say
+     */
+
+    public boolean isEncrypted()
+    {
+        return isEncrypted;
     }
 }

@@ -423,11 +423,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Automatyczne uruchamianie</string>
     <string name="pref_autostart_summary">Uruchamiaj aplikację po uruchomieniu urządzenia.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Tylko połączenia bez limitu danych</string>
-    <string name="pref_umnetered_connections_only_summary">Używaj tylko połączeń bez limitu danych (np. Wi-Fi lub Ethernet).</string>
-    <string name="pref_enable_roaming_title">Roaming</string>
-    <string name="pref_enable_roaming_summary">Pobieraj tylko wtedy, gdy urządzenie nie korzysta z roamingu.</string>
     <string name="pref_power_management_category">Zarządzanie poborem energii</string>
     <string name="pref_keep_alive_title">Działaj w tle</string>
     <string name="pref_keep_alive_summary">Pozostawia aplikację działającą w tle. Nadal będzie przestrzegać zamykania aplikacji po zakończeniu wszystkich pobrań.</string>
@@ -511,10 +506,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 godzin</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 godzin</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 dzień</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Tylko przy połączeniach bez limitu danych</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Odświeżaj tylko przy połączeniach bez limitu danych (np. Wi-Fi lub Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Roaming</string>
     <string name="pref_feed_keep_items_time_title">Przechowuj artykuły</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 dzień</string>
@@ -537,9 +528,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">Wybierz port lub nazwę hosta do strumieniowania, która nie jest zajęta lub niepoprawna.</string>
     <!-- About dialog -->
-    <string name="about_title">O aplikacji</string>
-    <string name="about_description">Więcej informacji i jak pomóc przy projekcie: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent jest wolnym na licencji copyleft (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) klientem Torrent dla Androida 4+, bazującym na bibliotece libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Dziennik zmian</string>
     <string name="folder">Folder</string>
     <string name="pref_default_trackers_list_summary">Lista trackerów, która jest używana w następujących przypadkach:
 \n1. Podczas dodawania torrenta domyślna lista jest automatycznie dodawana do listy torrentów.

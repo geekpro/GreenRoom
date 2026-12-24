@@ -19,22 +19,19 @@
 
 package org.proninyaroslav.libretorrent.ui.detailtorrent.pages.trackers;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.view.ActionMode;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -53,10 +50,12 @@ import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsTracker
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsFragmentDirections;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsViewModel;
 
-import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Observable;
+import java.util.stream.Collectors;
+
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /*
@@ -75,11 +74,11 @@ public class TorrentDetailsTrackersFragment extends Fragment {
     private TorrentDetailsViewModel viewModel;
     private LinearLayoutManager layoutManager;
     private SelectionTracker<TrackerItem> selectionTracker;
-    private ActionMode actionMode;
     private TrackerListAdapter adapter;
     /* Save state scrolling */
     private Parcelable listTrackerState;
     private final CompositeDisposable disposables = new CompositeDisposable();
+    private Disposable updates;
 
     public static TorrentDetailsTrackersFragment newInstance() {
         var fragment = new TorrentDetailsTrackersFragment();
@@ -117,13 +116,8 @@ public class TorrentDetailsTrackersFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentTorrentDetailsTrackerListBinding.inflate(inflater, container, false);
 
-        if (Utils.isLargeScreenDevice(activity)) {
-            Utils.applyWindowInsets(binding.trackerList,
-                    WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        } else {
-            Utils.applyWindowInsets(binding.trackerList,
-                    WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        }
+        Utils.applyWindowInsets(binding.trackerList,
+                WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
 
         return binding.getRoot();
     }
@@ -138,15 +132,6 @@ public class TorrentDetailsTrackersFragment extends Fragment {
     }
 
     @Override
-    public void onDetach() {
-        super.onDetach();
-
-        if (actionMode != null) {
-            actionMode.finish();
-        }
-    }
-
-    @Override
     public void onStop() {
         super.onStop();
 
@@ -157,7 +142,7 @@ public class TorrentDetailsTrackersFragment extends Fragment {
     public void onStart() {
         super.onStart();
 
-        subscribeAdapter();
+        disposables.add(subscribe(true));
     }
 
     @Override
@@ -174,6 +159,7 @@ public class TorrentDetailsTrackersFragment extends Fragment {
         layoutManager = new LinearLayoutManager(activity);
         binding.trackerList.setLayoutManager(layoutManager);
         binding.trackerList.setEmptyView(binding.emptyViewTrackerList);
+        binding.emptyViewTrackerList.setText(R.string.loading);
         adapter = new TrackerListAdapter();
         /*
          * A RecyclerView by default creates another copy of the ViewHolder in order to
@@ -203,34 +189,13 @@ public class TorrentDetailsTrackersFragment extends Fragment {
             @Override
             public void onSelectionChanged() {
                 super.onSelectionChanged();
-
-                if (selectionTracker.hasSelection() && actionMode == null) {
-                    actionMode = activity.startSupportActionMode(actionModeCallback);
-                    setActionModeTitle(selectionTracker.getSelection().size());
-
-                } else if (!selectionTracker.hasSelection()) {
-                    if (actionMode != null) {
-                        actionMode.finish();
-                    }
-                    actionMode = null;
-
-                } else {
-                    setActionModeTitle(selectionTracker.getSelection().size());
-
-                    /* Show/hide menu items after change selected files */
-                    int size = selectionTracker.getSelection().size();
-                    if (size == 1 || size == 2) {
-                        actionMode.invalidate();
-                    }
-                }
+                updateSelectionRow();
             }
 
             @Override
             public void onSelectionRestored() {
                 super.onSelectionRestored();
-
-                actionMode = activity.startSupportActionMode(actionModeCallback);
-                setActionModeTitle(selectionTracker.getSelection().size());
+                updateSelectionRow();
             }
         });
 
@@ -238,6 +203,16 @@ public class TorrentDetailsTrackersFragment extends Fragment {
             selectionTracker.onRestoreInstanceState(savedInstanceState);
         }
         adapter.setSelectionTracker(selectionTracker);
+
+        binding.selection.selectionShare.setVisibility(View.VISIBLE);
+        binding.selection.selectionShare.setOnClickListener((v) -> {
+            shareUrl();
+            selectionTracker.clearSelection();
+        });
+        binding.selection.selectionDelete.setVisibility(View.VISIBLE);
+        binding.selection.selectionDelete.setOnClickListener((v) -> deleteTrackersDialog());
+        binding.selection.selectionClose.setOnClickListener((v) -> selectionTracker.clearSelection());
+        updateSelectionRow();
     }
 
     @Override
@@ -263,65 +238,47 @@ public class TorrentDetailsTrackersFragment extends Fragment {
     }
 
     @Override
+    public void onPause() {
+        super.onPause();
+
+        if (updates != null) {
+            updates.dispose();
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
+
+        updates = subscribe(false);
 
         if (listTrackerState != null && layoutManager != null) {
             layoutManager.onRestoreInstanceState(listTrackerState);
         }
     }
 
-    private void subscribeAdapter() {
-        disposables.add(viewModel.observeTrackers()
+    /*
+     * The first answer is fetched as soon as the tab exists, even if it isn't open yet. After
+     * that the list is updated while the tab is open, and keeps what it has when it isn't.
+     */
+
+    private Disposable subscribe(boolean onlyOnce) {
+        var items = viewModel.observeTrackers();
+        return (onlyOnce ? items.take(1) : items)
                 .subscribeOn(Schedulers.io())
-                .flatMapSingle((items) ->
-                        Flowable.fromIterable(items)
-                                .map(TrackerItem::new)
-                                .toList()
-                )
+                .map((list) -> list.stream().map(TrackerItem::new).collect(Collectors.toList()))
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((items) -> adapter.submitList(items)));
+                .subscribe((list) -> {
+                    binding.emptyViewTrackerList.setText(R.string.tracker_list_empty);
+                    adapter.submitList(list);
+                }, (e) -> Log.e(TAG, "Unable to get the list", e));
     }
 
-    private void setActionModeTitle(int itemCount) {
-        actionMode.setTitle(String.valueOf(itemCount));
+    private void updateSelectionRow() {
+        int count = selectionTracker.getSelection().size();
+        binding.selection.getRoot().setVisibility(count == 0 ? View.GONE : View.VISIBLE);
+        binding.selection.selectionCount.setText(getString(R.string.items_selected, count));
     }
-
-    private final androidx.appcompat.view.ActionMode.Callback actionModeCallback = new androidx.appcompat.view.ActionMode.Callback() {
-        @Override
-        public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-            return false;
-        }
-
-        @Override
-        public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-            mode.getMenuInflater().inflate(R.menu.torrent_details_trackers_action_mode, menu);
-            Utils.showActionModeStatusBar(activity, true);
-
-            return true;
-        }
-
-        @Override
-        public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
-            int itemId = item.getItemId();
-            if (itemId == R.id.delete_tracker_url) {
-                deleteTrackersDialog();
-            } else if (itemId == R.id.share_url_menu) {
-                shareUrl();
-                mode.finish();
-            } else if (itemId == R.id.select_all_trackers_menu) {
-                selectAllTrackers();
-            }
-
-            return true;
-        }
-
-        @Override
-        public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
-            selectionTracker.clearSelection();
-            Utils.showActionModeStatusBar(activity, false);
-        }
-    };
 
     private void deleteTrackersDialog() {
         if (!isAdded()) {
@@ -344,9 +301,7 @@ public class TorrentDetailsTrackersFragment extends Fragment {
                 .toList()
                 .subscribe((urls) -> viewModel.deleteTrackers(urls)));
 
-        if (actionMode != null) {
-            actionMode.finish();
-        }
+        selectionTracker.clearSelection();
     }
 
     private void shareUrl() {
@@ -369,14 +324,5 @@ public class TorrentDetailsTrackersFragment extends Fragment {
 
                     startActivity(Intent.createChooser(sharingIntent, getString(R.string.share_via)));
                 }));
-    }
-
-    @SuppressLint("RestrictedApi")
-    private void selectAllTrackers() {
-        int n = adapter.getItemCount();
-        if (n > 0) {
-            selectionTracker.startRange(0);
-            selectionTracker.extendRange(adapter.getItemCount() - 1);
-        }
     }
 }

@@ -71,6 +71,7 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 /*
@@ -142,7 +143,7 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
                         Snackbar.make(
                                 binding.coordinatorLayout,
                                 R.string.error_dialog_new_folder,
-                                Snackbar.LENGTH_SHORT
+                                Utils.MESSAGE_TIME
                         ).show();
                     } else {
                         try {
@@ -378,6 +379,7 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
 
     private void subscribeAdapter() {
         disposable.add(viewModel.childNodes
+                .observeOn(AndroidSchedulers.mainThread())
                 .doOnNext((childList) -> {
                     if (binding.swipeContainer.isRefreshing())
                         binding.swipeContainer.setRefreshing(false);
@@ -403,7 +405,7 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
     private void permissionDeniedToast() {
         Snackbar.make(binding.coordinatorLayout,
                         R.string.permission_denied,
-                        Snackbar.LENGTH_SHORT)
+                        Utils.MESSAGE_TIME)
                 .show();
     }
 
@@ -542,7 +544,7 @@ public class FileManagerFragment extends Fragment implements FileManagerAdapter.
             Snackbar.make(
                     binding.coordinatorLayout,
                     R.string.error_open_dir,
-                    Snackbar.LENGTH_SHORT
+                    Utils.MESSAGE_TIME
             ).show();
         }
     }

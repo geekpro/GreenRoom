@@ -377,11 +377,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">ऑटो-स्टार्ट</string>
     <string name="pref_autostart_summary">डिवाइस शुरू करने पर ऐप चलाएं।</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">केवल अनमीटर्ड कनेक्शन</string>
-    <string name="pref_umnetered_connections_only_summary">केवल बिना कोटा वाले कनेक्शन का उपयोग करें (उदाहरण के लिए Wi-Fi या Ethernet)।</string>
-    <string name="pref_enable_roaming_title">रोमिंग</string>
-    <string name="pref_enable_roaming_summary">केवल तभी डाउनलोड करें जब डिवाइस रोमिंग में न हो।</string>
     <string name="pref_power_management_category">ऊर्जा प्रबंधन</string>
     <string name="pref_keep_alive_title">चालू रखें</string>
     <string name="pref_keep_alive_summary">ऐप को पृष्ठभूमि में चालू छोड़ देता है। (अभी भी सभी डाउनलोड समाप्त होने पर ऐप बंद करने का सम्मान करता है।)</string>
@@ -464,10 +459,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 घंटे</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 घंटे</string>
     <string name="pref_feed_refresh_intervals_entries_6">एक दिन</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">केवल अनमीटर्ड कनेक्शन पर</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">केवल बिना कोटा वाले कनेक्शन (उदाहरण के लिए Wi-Fi या Ethernet) पर रीफ्रेश करें।</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">रोमिंग</string>
     <string name="pref_feed_keep_items_time_title">लेख रखें</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 दिन</string>
@@ -489,9 +480,6 @@
     <string name="pref_streaming_port">पोर्ट</string>
     <string name="pref_streaming_error">स्ट्रीमिंग के लिए ऐसा पोर्ट या होस्टनाम चुनें जो व्यस्त या गलत न हो।</string>
     <!-- About dialog -->
-    <string name="about_title">बारे में</string>
-    <string name="about_description">अधिक जानकारी और प्रोजेक्ट में मदद कैसे करें: &lt;a href=https://gitlab.com/proniyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent एक कॉपीलेफ्टेड है Android 4+ के लिए लिब्रे (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) torrent क्लाइंट, libtorrent (जावा रैपर &lt;a href=https://) पर आधारित है। github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">चेंजलॉग</string>
     <string name="apply">लागू करे</string>
     <string name="drawer_sorting_size">माप</string>
     <string name="switch_off">बंद</string>

@@ -368,11 +368,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Automatinis paleidimas</string>
     <string name="pref_autostart_summary">Paleisti programėlę įrenginiui įsijungiant.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Tik nelimituojami ryšiai</string>
-    <string name="pref_umnetered_connections_only_summary">Naudoti tik ryšius be kvotos (pvz., Wi-Fi arba Ethernet).</string>
-    <string name="pref_enable_roaming_title">Tarptinklinis ryšys</string>
-    <string name="pref_enable_roaming_summary">Atsisiųsti tik tuo atveju, jei įrenginys nesinaudoja tarptinkliniu ryšiu.</string>
     <string name="pref_power_management_category">Energijos valdymas</string>
     <string name="pref_keep_alive_title">Nepertraukiamas veikimas</string>
     <string name="pref_keep_alive_summary">Palieka programėlę veikti fone. (Gerbiamas programėlės uždarymas, kai baigiami visi atsisiuntimai.)</string>
@@ -455,10 +450,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 valandų</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 valandų</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 diena</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Tik naudojant nelimituojamus ryšius</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Atnaujinti tik ryšiuose be kvotos (pvz., Wi-Fi arba Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Tarptinklinis ryšys</string>
     <string name="pref_feed_keep_items_time_title">Išsaugoti straipsnius</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 diena</string>
@@ -480,9 +471,6 @@
     <string name="pref_streaming_port">Prievadas</string>
     <string name="pref_streaming_error">Pasirinkite prievadą arba kompiuterio vardą srautiniam perdavimui, kuris nėra užimtas arba neteisingas.</string>
     <!-- About dialog -->
-    <string name="about_title">Apie</string>
-    <string name="about_description">Daugiau informacijos ir kaip padėti projektui: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt;LibreTorrent yra „Android“ 4+ skirtas torent klientas, paremtas „libtorrent“ („Java“ wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) biblioteka&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Pakeitimų žurnalas</string>
     <string name="pref_header_streaming">Srautinis perdavimas</string>
     <string name="pref_port_range_title">Prievado diapazonas</string>
     <string name="journal_filter_session_log">Sesijos žurnalas</string>

@@ -418,11 +418,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Démarrage auto</string>
     <string name="pref_autostart_summary">Exécuter l\'application après le démarrage de l\'appareil.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Connexions Internet illimitée uniquement</string>
-    <string name="pref_umnetered_connections_only_summary">Télécharger uniquement sur les connexions non-enregistrées (par exemple, Wi-Fi ou Ethernet).</string>
-    <string name="pref_enable_roaming_title">Itinérance</string>
-    <string name="pref_enable_roaming_summary">Télécharger uniquement si l\'appareil n\'est pas en itinérance.</string>
     <string name="pref_power_management_category">Gestion de l\'alimentation</string>
     <string name="pref_keep_alive_title">Continue de fonctionner en arrière-plan</string>
     <string name="pref_keep_alive_summary">Laisse l\'application tourner en arrière-plan (l\'application se fermera une fois tous les téléchargements terminés.)</string>
@@ -506,10 +501,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 heures</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 heures</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 jour</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Connexions Internet illimité uniquement</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Actualiser uniquement via des connexions illimitées (par exemple, Wi-Fi ou Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Activer l\'itinérance</string>
     <string name="pref_feed_keep_items_time_title">Gardez les articles</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 jour</string>
@@ -532,9 +523,6 @@
     <string name="pref_streaming_port">Port</string>
     <string name="pref_streaming_error">Choisissez un port ou un nom d\'hôte pour le streaming qui n\'est pas occupé ou incorrect.</string>
     <!-- About dialog -->
-    <string name="about_title">À propos</string>
-    <string name="about_description">Plus d\'information et comment aider le projet : &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent est un client torrent Free as in Freedom pour Android 4+, basé sur libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt; LibreTorrent est un logiciel libre, publié sous les termes de la &lt;a href=http://www.gnu.org/copyleft/gpl.html&gt;Licence GNU General Public v3 (GPLv3)&lt;/a&gt;</string>
-    <string name="about_changelog">Journal des modifications</string>
     <string name="pref_header_streaming">Streaming</string>
     <string name="pref_header_limitations">Limites</string>
     <string name="journal_filter_portmap_log">Journal UPnP/NAT-PMP</string>

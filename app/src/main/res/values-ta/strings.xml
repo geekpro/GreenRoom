@@ -424,11 +424,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">ஆட்டோ-ச்டார்ட்</string>
     <string name="pref_autostart_summary">சாதனம் ஆன் செய்தவுடன் செயலியை தொடங்கவும்.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">அளவிடப்படாத இணைப்புகள் மட்டுமே</string>
-    <string name="pref_umnetered_connections_only_summary">ஒதுக்கீடு இல்லாமல் மட்டுமே இணைப்புகளைப் பயன்படுத்துங்கள் (எடுத்துக்காட்டாக வைஃபை அல்லது ஈதர்நெட்).</string>
-    <string name="pref_enable_roaming_title">ரோமிங்</string>
-    <string name="pref_enable_roaming_summary">சாதனம் ரோமிங் செய்யாவிட்டால் மட்டுமே பதிவிறக்கவும்.</string>
     <string name="pref_power_management_category">மின் மேலாண்மை</string>
     <string name="pref_keep_alive_title">இயக்கிக்கொண்டே இரு</string>
     <string name="pref_keep_alive_summary">பயன்பாட்டை பின்னணியில் இயங்கும். (எல்லா பதிவிறக்கங்களும் முடிந்ததும் பயன்பாட்டை மூடுவதை இன்னும் மதிக்கிறது.)</string>
@@ -512,10 +507,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 மணி</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 மணி நேரம்</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 நாள்</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">அளவிடப்படாத இணைப்புகளில் மட்டுமே</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">ஒதுக்கீடு இல்லாமல் இணைப்புகளில் மட்டுமே புதுப்பிக்கவும் (எடுத்துக்காட்டாக வைஃபை அல்லது ஈதர்நெட்).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">ரோமிங்</string>
     <string name="pref_feed_keep_items_time_title">கட்டுரைகளை வைத்திருங்கள்</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 நாள்</string>
@@ -538,9 +529,6 @@
     <string name="pref_streaming_port">போர்ட்</string>
     <string name="pref_streaming_error">பிசியாக அல்லது தவறாக இல்லாத ச்ட்ரீமிங்கிற்கு ஒரு துறைமுகம் அல்லது ஓச்ட்பெயரைத் தேர்ந்தெடுக்கவும்.</string>
     <!-- About dialog -->
-    <string name="about_title">பற்றி</string>
-    <string name="about_description">மேலும் செய்தி மற்றும் திட்டத்திற்கு எவ்வாறு உதவுவது: &lt;a href = https: //gitlab.com/pronininearoslav/libretorrent&gt; https://gitlab.com/pronininearoslav/libretorrent &lt;/a&gt;&lt;br&gt;&lt;br&gt; நூலகம் libre (&lt;a href = https: //www.gnu.org/copileft/gpl.html&gt; gplv3+&lt;/a&gt;) ஆண்ட்ராய்டு 4+ க்கான டொரண்ட் வாங்கி, லிப்டோரெண்டின் அடிப்படையில் (சாவா ரேப்பர் &lt;a href = https: // github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">சேஞ்ச்</string>
     <string name="error_open_torrent">Torrent ஐ திறக்க முடியவில்லை</string>
     <string name="pref_watch_dir_delete_file_title">சேர்த்தபின் . torrent கோப்பை நீக்கு</string>
     <string name="pref_foreground_notify_status_filter">நிலை வடிகட்டி</string>

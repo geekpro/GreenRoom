@@ -19,151 +19,119 @@
 
 package org.proninyaroslav.libretorrent.ui.home;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.text.format.Formatter;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.widget.PopupMenu;
-import androidx.core.content.res.ResourcesCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.NavController;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.AbstractListDetailFragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.preference.PreferenceManager;
-import androidx.recyclerview.selection.MutableSelection;
-import androidx.recyclerview.selection.SelectionPredicates;
-import androidx.recyclerview.selection.SelectionTracker;
-import androidx.recyclerview.selection.StorageStrategy;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import androidx.slidingpanelayout.widget.SlidingPaneLayout;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.search.SearchView;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.proninyaroslav.libretorrent.MainActivity;
 import org.proninyaroslav.libretorrent.R;
-import org.proninyaroslav.libretorrent.core.filter.TorrentFilterCollection;
-import org.proninyaroslav.libretorrent.core.model.TorrentInfoProvider;
-import org.proninyaroslav.libretorrent.core.model.data.SessionStats;
-import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
+import org.proninyaroslav.libretorrent.core.RepositoryHelper;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentListState;
-import org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo;
-import org.proninyaroslav.libretorrent.core.sorting.BaseSorting;
+import org.proninyaroslav.libretorrent.core.settings.SettingsRepository;
 import org.proninyaroslav.libretorrent.core.sorting.TorrentSorting;
 import org.proninyaroslav.libretorrent.core.sorting.TorrentSortingComparator;
+import org.proninyaroslav.libretorrent.core.utils.Perf;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentHomeBinding;
-import org.proninyaroslav.libretorrent.databinding.HomeDrawerContentBinding;
-import org.proninyaroslav.libretorrent.databinding.MainNavRailHeaderBinding;
 import org.proninyaroslav.libretorrent.ui.NavBarFragment;
 import org.proninyaroslav.libretorrent.ui.NavBarFragmentDirections;
-import org.proninyaroslav.libretorrent.ui.detailtorrent.BlankFragmentDirections;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsFragmentArgs;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsFragmentDirections;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerConfig;
 import org.proninyaroslav.libretorrent.ui.filemanager.FileManagerFragment;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerDateAddedFilter;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerSort;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerSortDirection;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerStatusFilter;
-import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerTagFilter;
 import org.proninyaroslav.libretorrent.ui.home.model.TorrentListItemState;
-import org.proninyaroslav.libretorrent.ui.tag.TorrentTagChip;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
-import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /*
- * The list of torrents.
+ * The list of torrents and the panel with the details.
  */
 
 public class HomeFragment extends AbstractListDetailFragment {
     private static final String TAG = HomeFragment.class.getSimpleName();
 
     private static final String TAG_TORRENT_LIST_STATE = "torrent_list_state";
-    private static final String SELECTION_TRACKER_ID = "selection_tracker_0";
-    private static final String SEARCH_SELECTION_TRACKER_ID = "selection_tracker_1";
+    /* The details fit beside the list from this width on, in dp */
+    private static final int MIN_INFO_PANE_SCREEN = 680;
+    private static final int MIN_LIST_WIDTH = 380;
+    private static final int PANE_ANIMATION_TIME = 200; /* ms */
     private static final String KEY_FILE_MANAGER_DIALOG_REQUEST = TAG + "_file_manager_dialog";
     private static final String KEY_DELETE_TORRENT_DIALOG_REQUEST = TAG + "_delete_torrent_dialog";
+    /* The newest torrent is at the top */
+    private static final TorrentSortingComparator NEWEST_FIRST = new TorrentSortingComparator(
+            new TorrentSorting(TorrentSorting.SortingColumns.dateAdded, TorrentSorting.Direction.DESC));
 
     private MainActivity activity;
     private TorrentListAdapter adapter;
-    private TorrentListAdapter searchAdapter;
     private LinearLayoutManager layoutManager;
     /* Save state scrolling */
     private Parcelable torrentListState;
-    private SelectionTracker<TorrentListItem> selectionTracker;
-    private SelectionTracker<TorrentListItem> searchSelectionTracker;
-    /* Whichever tracker currently owns the contextual selection mode */
-    private SelectionTracker<TorrentListItem> activeSelectionTracker;
+    private SettingsRepository pref;
     private FragmentHomeBinding binding;
-    private HomeDrawerContentBinding drawerBinding;
-    private MainNavRailHeaderBinding navRailHeaderBinding = null;
+    private View detailsPane;
 
-    private TorrentInfoProvider infoProvider;
     private HomeViewModel viewModel;
     private final CompositeDisposable disposables = new CompositeDisposable();
-    private final CompositeDisposable searchDisposables = new CompositeDisposable();
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+
+        if (context instanceof MainActivity a) {
+            activity = a;
+        }
+    }
 
     @NonNull
     @Override
     public View onCreateListPaneView(@NonNull LayoutInflater layoutInflater, @Nullable ViewGroup viewGroup, @Nullable Bundle bundle) {
         binding = FragmentHomeBinding.inflate(layoutInflater, viewGroup, false);
-        drawerBinding = HomeDrawerContentBinding.inflate(layoutInflater);
+
+        Utils.applyWindowInsets(binding.torrentList, WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
+        Utils.applyWindowInsets(binding.addTorrentFab, WindowInsetsSide.BOTTOM | WindowInsetsSide.RIGHT);
+
         var navBarFragment = activity.findNavBarFragment(this);
-
-        if (Utils.isLargeScreenDevice(activity)) {
-            navRailHeaderBinding = MainNavRailHeaderBinding.inflate(getLayoutInflater());
-            if (navBarFragment != null) {
-                navBarFragment.setNavRailHeaderView(navRailHeaderBinding.getRoot());
-            }
-            binding.addTorrentFab.hide();
-            binding.searchBar.setNavigationIcon(R.drawable.ic_search_24px);
-            Utils.applyWindowInsets(binding.torrentList, WindowInsetsSide.BOTTOM | WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        } else {
-            Utils.applyWindowInsets(binding.torrentList, WindowInsetsSide.LEFT | WindowInsetsSide.RIGHT);
-        }
-        if (navBarFragment != null) {
-            Utils.applyWindowInsets(navBarFragment.getNavigationView(), drawerBinding.getRoot());
-        }
-
         if (navBarFragment != null) {
             setOpenTorrentFileDialogListener(navBarFragment);
         }
@@ -172,15 +140,10 @@ public class HomeFragment extends AbstractListDetailFragment {
         return binding.getRoot();
     }
 
+    @NonNull
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-
-        var navBarFragment = activity.findNavBarFragment(this);
-        if (navBarFragment != null) {
-            navBarFragment.removeDrawerNavigationView();
-            navBarFragment.removeNavRailHeaderView();
-        }
+    public NavHostFragment onCreateDetailPaneNavHostFragment() {
+        return NavHostFragment.create(R.navigation.home_two_pane_graph);
     }
 
     private void setOpenTorrentFileDialogListener(@NonNull NavBarFragment navBarFragment) {
@@ -198,7 +161,7 @@ public class HomeFragment extends AbstractListDetailFragment {
                                 activity,
                                 binding.coordinatorLayout,
                                 getString(R.string.error_open_torrent_file),
-                                Snackbar.LENGTH_SHORT
+                                Utils.MESSAGE_TIME
                         ).show();
                     } else {
                         var action = NavBarFragmentDirections.actionAddTorrent(uri);
@@ -213,63 +176,28 @@ public class HomeFragment extends AbstractListDetailFragment {
                 KEY_DELETE_TORRENT_DIALOG_REQUEST,
                 this,
                 (requestKey, result) -> {
-                    var resultValue = (DeleteTorrentDialog.Result) result.getSerializable(
-                            DeleteTorrentDialog.KEY_RESULT_VALUE
-                    );
-                    if (resultValue == null) {
-                        return;
-                    }
-                    switch (resultValue) {
-                        case DELETE -> deleteTorrents(false);
-                        case DELETE_WITH_FILES -> deleteTorrents(true);
-                        case CANCEL -> finishContextualMode();
+                    var ids = result.getStringArray(DeleteTorrentDialog.KEY_RESULT_IDS);
+                    if (ids != null) {
+                        viewModel.deleteTorrents(
+                                List.of(ids),
+                                result.getBoolean(DeleteTorrentDialog.KEY_RESULT_DELETE_DATA)
+                        );
                     }
                 }
         );
-    }
-
-    private FloatingActionButton getAddTorrentFab() {
-        if (navRailHeaderBinding != null) {
-            return navRailHeaderBinding.addTorrentFab;
-        } else {
-            return binding.addTorrentFab;
-        }
-    }
-
-    private void setNavigationIconListener(View.OnClickListener l) {
-        if (navRailHeaderBinding != null) {
-            navRailHeaderBinding.drawerButton.setOnClickListener(l);
-        } else {
-            binding.searchBar.setNavigationOnClickListener(l);
-        }
     }
 
     @Override
     public void onListPaneViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onListPaneViewCreated(view, savedInstanceState);
 
-        if (activity == null) {
-            activity = (MainActivity) requireActivity();
-        }
-
-        getSlidingPaneLayout().setLockMode(SlidingPaneLayout.LOCK_MODE_LOCKED);
-
-        infoProvider = TorrentInfoProvider.getInstance(activity.getApplicationContext());
-        var provider = new ViewModelProvider(activity);
-        viewModel = provider.get(HomeViewModel.class);
+        pref = RepositoryHelper.getSettingsRepository(activity.getApplicationContext());
+        viewModel = new ViewModelProvider(activity).get(HomeViewModel.class);
 
         adapter = new TorrentListAdapter(torrentClickListener);
-        /*
-         * A RecyclerView by default creates another copy of the ViewHolder in order to
-         * fade the views into each other. This causes the problem because the old ViewHolder gets
-         * the payload but then the new one doesn't. So needs to explicitly tell it to reuse the old one.
-         */
-        DefaultItemAnimator animator = new DefaultItemAnimator() {
-            @Override
-            public boolean canReuseUpdatedViewHolder(@NonNull RecyclerView.ViewHolder viewHolder) {
-                return true;
-            }
-        };
+        /* Numbers change all the time, so changed tiles are redrawn in place without fading */
+        var animator = new DefaultItemAnimator();
+        animator.setSupportsChangeAnimations(false);
         layoutManager = new LinearLayoutManager(activity);
         binding.torrentList.setLayoutManager(layoutManager);
         binding.torrentList.setItemAnimator(animator);
@@ -277,250 +205,301 @@ public class HomeFragment extends AbstractListDetailFragment {
         binding.torrentList.setLoadingView(binding.loadingViewTorrentList);
         binding.torrentList.addItemDecoration(Utils.buildListDivider(activity));
         binding.torrentList.setAdapter(adapter);
+        adapter.setTileSize(pref.tileSize());
 
-        selectionTracker = createSelectionTracker(SELECTION_TRACKER_ID, binding.torrentList, adapter);
-        if (savedInstanceState != null) {
-            selectionTracker.onRestoreInstanceState(savedInstanceState);
-        }
-        adapter.setSelectionTracker(selectionTracker);
+        binding.addTorrentFab.setOnClickListener(this::showFabMenu);
 
-        getAddTorrentFab().setOnClickListener(this::showFabMenu);
+        initInfoPane();
+        handleIntent();
+    }
 
+    private void handleIntent() {
         var i = activity.getIntent();
-        if (i != null) {
-            if (MainActivity.ACTION_ADD_TORRENT_SHORTCUT.equals(i.getAction())) {
-                // Prevents re-reading action after device configuration changes
-                i.setAction(null);
-                showAddTorrentMenu();
-            } else if (MainActivity.ACTION_OPEN_TORRENT_DETAILS.equals(i.getAction())) {
-                // Prevents re-reading action after device configuration changes
-                i.setAction(null);
-                var torrentId = i.getStringExtra(MainActivity.KEY_TORRENT_ID);
-                if (torrentId != null) {
-                    var lifecycle = getDetailPaneNavHostFragment().getLifecycle();
-                    lifecycle.addObserver(new DefaultLifecycleObserver() {
-                        @Override
-                        public void onStart(@NonNull LifecycleOwner owner) {
-                            lifecycle.removeObserver(this);
-                            openTorrentDetails(torrentId);
-                        }
-                    });
-                }
+        if (i == null) {
+            return;
+        }
+        if (MainActivity.ACTION_ADD_TORRENT_SHORTCUT.equals(i.getAction())) {
+            // Prevents re-reading action after device configuration changes
+            i.setAction(null);
+            binding.addTorrentFab.post(() -> showFabMenu(binding.addTorrentFab));
+        } else if (MainActivity.ACTION_OPEN_TORRENT_DETAILS.equals(i.getAction())) {
+            // Prevents re-reading action after device configuration changes
+            i.setAction(null);
+            var torrentId = i.getStringExtra(MainActivity.KEY_TORRENT_ID);
+            if (torrentId != null) {
+                var lifecycle = getDetailPaneNavHostFragment().getLifecycle();
+                lifecycle.addObserver(new DefaultLifecycleObserver() {
+                    @Override
+                    public void onStart(@NonNull LifecycleOwner owner) {
+                        lifecycle.removeObserver(this);
+                        openTorrentDetails(torrentId);
+                    }
+                });
             }
         }
-
-        initDrawer();
-        initSearch(savedInstanceState);
-
-        setNavigationIconListener((v) -> {
-            var navBarFragment = activity.findNavBarFragment(this);
-            if (navBarFragment != null) {
-                navBarFragment.getDrawerLayout().open();
-            }
-        });
-        binding.searchBar.setOnMenuItemClickListener(this::onMenuItemClickListener);
-
-        binding.contextualAppBar.setOnMenuItemClickListener(this::onContextualMenuItemClickListener);
-        binding.contextualAppBar.setNavigationOnClickListener((v) -> finishContextualMode());
-    }
-
-    @NonNull
-    @Override
-    public NavHostFragment onCreateDetailPaneNavHostFragment() {
-        return NavHostFragment.create(R.navigation.home_two_pane_graph);
-    }
-
-    boolean onMenuItemClickListener(MenuItem item) {
-        int itemId = item.getItemId();
-        if (itemId == R.id.about_menu) {
-            showAboutDialog();
-        } else if (itemId == R.id.shutdown_app_menu) {
-            viewModel.stopEngine();
-            activity.finish();
-        } else if (itemId == R.id.pause_all_menu) {
-            viewModel.pauseAll();
-        } else if (itemId == R.id.resume_all_menu) {
-            viewModel.resumeAll();
-        } else if (itemId == R.id.log_menu) {
-            var action = HomeFragmentDirections.actionOpenLog();
-            NavHostFragment.findNavController(this).navigate(action);
-        }
-
-        return true;
-    }
-
-    private void showAboutDialog() {
-        var action = HomeFragmentDirections.actionAboutDialog();
-        NavHostFragment.findNavController(this).navigate(action);
-    }
-
-    private void initSearch(@Nullable Bundle savedInstanceState) {
-        searchAdapter = new TorrentListAdapter(torrentClickListener);
-        /*
-         * A RecyclerView by default creates another copy of the ViewHolder in order to
-         * fade the views into each other. This causes the problem because the old ViewHolder gets
-         * the payload but then the new one doesn't. So needs to explicitly tell it to reuse the old one.
-         */
-        DefaultItemAnimator animator = new DefaultItemAnimator() {
-            @Override
-            public boolean canReuseUpdatedViewHolder(@NonNull RecyclerView.ViewHolder viewHolder) {
-                return true;
-            }
-        };
-        binding.searchTorrentList.setLayoutManager(new LinearLayoutManager(activity));
-        binding.searchTorrentList.setItemAnimator(animator);
-        binding.searchTorrentList.setEmptyView(binding.emptyViewSearchTorrentList);
-        binding.searchTorrentList.setLoadingView(binding.loadingViewSearchTorrentList);
-        binding.searchTorrentList.addItemDecoration(Utils.buildListDivider(activity));
-        binding.searchTorrentList.setAdapter(searchAdapter);
-
-        searchSelectionTracker = createSelectionTracker(
-                SEARCH_SELECTION_TRACKER_ID, binding.searchTorrentList, searchAdapter);
-        if (savedInstanceState != null) {
-            searchSelectionTracker.onRestoreInstanceState(savedInstanceState);
-        }
-        searchAdapter.setSelectionTracker(searchSelectionTracker);
-
-        binding.searchView.getEditText().addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                viewModel.setSearchQuery(s.toString());
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-
-        viewModel.resetSearch();
-    }
-
-    private SelectionTracker<TorrentListItem> createSelectionTracker(
-            String id,
-            RecyclerView recyclerView,
-            TorrentListAdapter adapter
-    ) {
-        var tracker = new SelectionTracker.Builder<>(
-                id,
-                recyclerView,
-                new TorrentListAdapter.KeyProvider(adapter),
-                new TorrentListAdapter.ItemLookup(recyclerView),
-                StorageStrategy.createParcelableStorage(TorrentListItem.class))
-                .withSelectionPredicate(SelectionPredicates.createSelectAnything())
-                .build();
-
-        tracker.addObserver(new SelectionTracker.SelectionObserver<TorrentListItem>() {
-            @Override
-            public void onSelectionChanged() {
-                super.onSelectionChanged();
-                onSelectionUpdated(tracker);
-            }
-
-            @Override
-            public void onSelectionRestored() {
-                super.onSelectionRestored();
-                onSelectionUpdated(tracker);
-            }
-        });
-
-        return tracker;
     }
 
     /*
-     * Both the main list and the search results list have their own SelectionTracker,
-     * since they're backed by separate adapters/RecyclerViews. Only one of them drives
-     * the contextual app bar at a time - whichever most recently gained a selection.
+     * The panel with the details.
+     *
+     * On a wide screen it is beside the list. The list and the panel always share the width
+     * of the screen exactly, so SlidingPaneLayout has nothing to slide itself (it crashes when
+     * that changes in the middle of a slide). Closed means that the list has the whole width.
+     * Only on a narrow screen the panel covers the list, and SlidingPaneLayout moves it.
      */
-    private void onSelectionUpdated(SelectionTracker<TorrentListItem> tracker) {
-        var addTorrentFab = getAddTorrentFab();
-        if (tracker.hasSelection()) {
-            activeSelectionTracker = tracker;
-            if (tracker == searchSelectionTracker) {
-                // The search view is drawn (and receives touches) on top of the
-                // contextual app bar, so it must be brought to front to be visible over it.
-                binding.contextualAppBarContainer.bringToFront();
+
+    private void initInfoPane() {
+        var slidingPane = getSlidingPaneLayout();
+        slidingPane.setLockMode(SlidingPaneLayout.LOCK_MODE_LOCKED);
+        detailsPane = slidingPane.getChildAt(1);
+
+        if (isWideScreen()) {
+            var params = (SlidingPaneLayout.LayoutParams) detailsPane.getLayoutParams();
+            params.width = 0;
+            params.weight = 1;
+            detailsPane.setLayoutParams(params);
+            /* The view model remembers a panel that a tap on a torrent has opened, e.g. when the screen turns */
+            showInfoPane(isInfoPaneShown() || PreferenceManager.getDefaultSharedPreferences(activity)
+                    .getBoolean(getString(R.string.pref_key_info_pane), false), false);
+        } else {
+            viewModel.setInfoPane(slidingPane.isOpen());
+            slidingPane.addPanelSlideListener(new SlidingPaneLayout.SimplePanelSlideListener() {
+                @Override
+                public void onPanelOpened(@NonNull View panel) {
+                    viewModel.setInfoPane(true);
+                }
+
+                @Override
+                public void onPanelClosed(@NonNull View panel) {
+                    viewModel.setInfoPane(false);
+                }
+            });
+        }
+
+        activity.getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isInfoPaneShown()) {
+                    setInfoPane(false);
+                } else {
+                    setEnabled(false);
+                    activity.getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
             }
-            startContextualMode();
-            setContextualAppBarTitle(tracker.getSelection().size());
-            addTorrentFab.hide();
-        } else if (tracker == activeSelectionTracker) {
-            var other = tracker == selectionTracker ? searchSelectionTracker : selectionTracker;
-            if (other != null && other.hasSelection()) {
-                activeSelectionTracker = other;
-                setContextualAppBarTitle(other.getSelection().size());
+        });
+    }
+
+    private boolean isWideScreen() {
+        return getResources().getConfiguration().screenWidthDp >= MIN_INFO_PANE_SCREEN;
+    }
+
+    private boolean isInfoPaneShown() {
+        return Boolean.TRUE.equals(viewModel.getInfoPane().getValue());
+    }
+
+    /*
+     * Opened or closed by hand: remembered for the next start
+     */
+
+    private void setInfoPane(boolean shown) {
+        PreferenceManager.getDefaultSharedPreferences(activity)
+                .edit()
+                .putBoolean(getString(R.string.pref_key_info_pane), shown)
+                .apply();
+        showInfoPane(shown, true);
+        if (shown && getOpenTorrentId() == null && !adapter.getCurrentList().isEmpty()) {
+            openTorrentDetails(adapter.getCurrentList().get(0).torrentId);
+        }
+        markOpenTorrent();
+    }
+
+    private void showInfoPane(boolean shown, boolean animate) {
+        if (!isWideScreen()) {
+            if (shown) {
+                getSlidingPaneLayout().open();
             } else {
-                activeSelectionTracker = null;
-                collapseContextualAppBar();
-                addTorrentFab.show();
+                getSlidingPaneLayout().close();
             }
+            return;
+        }
+
+        viewModel.setInfoPane(shown);
+        detailsPane.animate().cancel();
+        var metrics = getResources().getDisplayMetrics();
+        int listWidth = (int) (Math.max(MIN_LIST_WIDTH, getResources().getConfiguration().screenWidthDp / 2)
+                * metrics.density);
+        int paneWidth = metrics.widthPixels - listWidth;
+
+        if (shown) {
+            boolean wasHidden = detailsPane.getVisibility() != View.VISIBLE;
+            setListWidth(listWidth);
+            detailsPane.setVisibility(View.VISIBLE);
+            if (!animate) {
+                detailsPane.setTranslationX(0);
+                return;
+            }
+            if (wasHidden) {
+                detailsPane.setTranslationX(paneWidth);
+            }
+            detailsPane.animate()
+                    .translationX(0)
+                    .setDuration(PANE_ANIMATION_TIME)
+                    .setInterpolator(new FastOutSlowInInterpolator())
+                    .setListener(null);
+        } else if (animate) {
+            detailsPane.animate()
+                    .translationX(paneWidth)
+                    .setDuration(PANE_ANIMATION_TIME)
+                    .setInterpolator(new FastOutSlowInInterpolator())
+                    .setListener(new AnimatorListenerAdapter() {
+                        private boolean isCanceled;
+
+                        @Override
+                        public void onAnimationCancel(Animator animation) {
+                            isCanceled = true;
+                        }
+
+                        @Override
+                        public void onAnimationEnd(Animator animation) {
+                            if (!isCanceled && binding != null) {
+                                hideDetailsPane();
+                            }
+                        }
+                    });
+        } else {
+            hideDetailsPane();
         }
     }
 
-    private SelectionTracker<TorrentListItem> currentSelectionTracker() {
-        return activeSelectionTracker != null ? activeSelectionTracker : selectionTracker;
+    private void hideDetailsPane() {
+        detailsPane.setVisibility(View.GONE);
+        detailsPane.setTranslationX(0);
+        setListWidth(ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
-    SearchView.TransitionListener searchViewListener = (searchView, previousState, newState) -> {
-        if (previousState == SearchView.TransitionState.HIDDEN && newState == SearchView.TransitionState.SHOWN
-                || newState == SearchView.TransitionState.SHOWING) {
-            subscribeSearchList();
-        } else if (newState == SearchView.TransitionState.HIDDEN) {
-            unsubscribeSearchList();
+    private void setListWidth(int width) {
+        var params = binding.getRoot().getLayoutParams();
+        if (params.width != width) {
+            params.width = width;
+            binding.getRoot().setLayoutParams(params);
         }
-    };
-
-    private void showAddTorrentMenu() {
-        binding.addTorrentFab.post(() -> showFabMenu(binding.addTorrentFab));
     }
 
-    @Override
-    public void onAttach(@NonNull Context context) {
-        super.onAttach(context);
-
-        if (context instanceof MainActivity a) {
-            activity = a;
+    @Nullable
+    private String getOpenTorrentId() {
+        try {
+            var args = getDetailPaneNavHostFragment().getNavController()
+                    .getBackStackEntry(R.id.torrentDetailsFragment)
+                    .getArguments();
+            return args == null ? null : TorrentDetailsFragmentArgs.fromBundle(args).getTorrentId();
+        } catch (IllegalArgumentException e) {
+            return null;
         }
+    }
+
+    /*
+     * Highlights the torrent whose details are shown beside the list. This has nothing to do
+     * with the checkboxes.
+     */
+
+    private void markOpenTorrent() {
+        adapter.markAsOpen(isInfoPaneShown() ? getOpenTorrentId() : null);
+    }
+
+    private void openTorrentDetails(@NonNull String torrentId) {
+        if (!torrentId.equals(getOpenTorrentId())) {
+            showDetailsOf(torrentId);
+        }
+        if (!isInfoPaneShown()) {
+            showInfoPane(true, true);
+        }
+        markOpenTorrent();
+    }
+
+    /*
+     * Without a torrent only the tab About has something to show
+     */
+
+    private void showDetailsOf(@Nullable String torrentId) {
+        getDetailPaneNavHostFragment().getNavController().navigate(
+                TorrentDetailsFragmentDirections.actionTorrentDetails().setTorrentId(torrentId),
+                new NavOptions.Builder()
+                        .setPopUpTo(R.id.torrentDetailsFragment, true)
+                        .build()
+        );
+    }
+
+    /*
+     * The checked torrents
+     */
+
+    private void onSelectionUpdated() {
+        adapter.onSelectionChanged();
+        viewModel.updateSelection(adapter.getItemCount());
+    }
+
+    /*
+     * Everything checked: uncheck. Nothing or only some checked: check all
+     */
+
+    private void onSelectAllClicked() {
+        var ids = adapter.getCurrentList().stream().map((item) -> item.torrentId).collect(Collectors.toList());
+        if (viewModel.selectedIds.containsAll(ids)) {
+            viewModel.selectedIds.clear();
+        } else {
+            viewModel.selectedIds.addAll(ids);
+        }
+        onSelectionUpdated();
+    }
+
+    /*
+     * Shows a new list and forgets removed torrents
+     */
+
+    private void submitList(@NonNull List<TorrentListItem> list) {
+        adapter.submitList(list, () -> {
+            if (binding == null) {
+                return;
+            }
+            var ids = list.stream().map((item) -> item.torrentId).collect(Collectors.toSet());
+            viewModel.selectedIds.retainAll(ids);
+            viewModel.updateSelection(list.size());
+        });
     }
 
     @Override
     public void onStart() {
         super.onStart();
 
-        var navController = getDetailPaneNavHostFragment().getNavController();
-        var dest = navController.getCurrentDestination();
-        if (dest != null && dest.getId() == R.id.blankFragment) {
-            getSlidingPaneLayout().close();
-        }
-
-        subscribeAdapter();
-        subscribeForceSortAndFilter();
+        disposables.add(viewModel.observeActions().subscribe((action) -> {
+            switch (action) {
+                case SELECT_ALL -> onSelectAllClicked();
+                case DELETE -> removeSelectedTorrents();
+                case TOGGLE_PANE -> setInfoPane(!isInfoPaneShown());
+            }
+        }));
+        subscribeTorrents();
         subscribeTorrentsDeleted();
-        subscribeSessionStats();
-        subscribeNeedStartEngine();
-        subscribeTags();
-
-        binding.searchView.addTransitionListener(searchViewListener);
-
-        getDetailPaneNavHostFragment()
-                .getNavController()
-                .addOnDestinationChangedListener(destinationListener);
+        disposables.add(viewModel.observeNeedStartEngine()
+                .subscribeOn(Schedulers.io())
+                .filter((needStart) -> needStart)
+                .subscribe((needStart) -> viewModel.startEngine()));
+        markOpenTorrent();
     }
 
     @Override
     public void onStop() {
         super.onStop();
 
-        getDetailPaneNavHostFragment()
-                .getNavController()
-                .removeOnDestinationChangedListener(destinationListener);
-
-        binding.searchView.removeTransitionListener(searchViewListener);
         disposables.clear();
-        unsubscribeSearchList();
+    }
+
+    @Override
+    public void onDestroyView() {
+        detailsPane.animate().cancel();
+        super.onDestroyView();
+        binding = null;
     }
 
     @Override
@@ -529,6 +508,7 @@ public class HomeFragment extends AbstractListDetailFragment {
 
         if (torrentListState != null && layoutManager != null) {
             layoutManager.onRestoreInstanceState(torrentListState);
+            torrentListState = null;
         }
     }
 
@@ -543,70 +523,25 @@ public class HomeFragment extends AbstractListDetailFragment {
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
-        if (layoutManager != null) {
-            torrentListState = layoutManager.onSaveInstanceState();
-            outState.putParcelable(TAG_TORRENT_LIST_STATE, torrentListState);
-        }
-        if (selectionTracker != null) {
-            selectionTracker.onSaveInstanceState(outState);
-        }
-        if (searchSelectionTracker != null) {
-            searchSelectionTracker.onSaveInstanceState(outState);
+        if (binding != null && layoutManager != null) {
+            outState.putParcelable(TAG_TORRENT_LIST_STATE, layoutManager.onSaveInstanceState());
         }
 
         super.onSaveInstanceState(outState);
     }
 
-    private void subscribeAdapter() {
-        disposables.add(observeTorrents());
-    }
-
-    private final NavController.OnDestinationChangedListener destinationListener =
-            (navController, navDestination, arguments) -> {
-                if (!Utils.isTwoPane(activity)) {
-                    return;
-                }
-                try {
-                    Bundle rawArgs;
-                    if (navDestination.getId() == R.id.torrentDetailsFragment) {
-                        rawArgs = arguments;
-                    } else {
-                        var entry = navController.getBackStackEntry(R.id.torrentDetailsFragment);
-                        rawArgs = entry.getArguments();
-                    }
-                    if (rawArgs == null) {
-                        return;
-                    }
-                    var args = TorrentDetailsFragmentArgs.fromBundle(rawArgs);
-                    adapter.markAsOpen(args.getTorrentId());
-                } catch (IllegalArgumentException e) {
-                    // Ignore
-                }
-            };
-
-    private void setDetailsNavAnimation(NavOptions.Builder options) {
-        var slidingPaneLayout = getSlidingPaneLayout();
-        if (slidingPaneLayout.isOpen()) {
-            options.setEnterAnim(R.anim.nav_slide_enter_anim)
-                    .setExitAnim(R.anim.nav_fade_exit_anim);
-        }
-    }
-
-    private Disposable observeTorrents() {
-        return viewModel.observeAllTorrentsInfo()
+    private void subscribeTorrents() {
+        disposables.add(viewModel.observeAllTorrentsInfo()
                 .subscribeOn(Schedulers.io())
                 .flatMapSingle((state) -> {
-                    if (state instanceof TorrentListState.Initial) {
-                        return Single.just((TorrentListItemState) new TorrentListItemState.Initial());
-                    } else if (state instanceof TorrentListState.Loaded loaded) {
+                    if (state instanceof TorrentListState.Loaded loaded) {
                         return Flowable.fromIterable(loaded.list())
-                                .filter(viewModel.getFilter())
                                 .map(TorrentListItem::new)
-                                .sorted(viewModel.getSorting())
+                                .sorted(NEWEST_FIRST)
                                 .toList()
                                 .map(TorrentListItemState.Loaded::new);
                     }
-                    throw new IllegalStateException("Unknown state: " + state);
+                    return Single.just((TorrentListItemState) new TorrentListItemState.Initial());
                 })
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe((state) -> {
@@ -614,579 +549,25 @@ public class HomeFragment extends AbstractListDetailFragment {
                                 binding.torrentList.setLoading(true);
                             } else if (state instanceof TorrentListItemState.Loaded loaded) {
                                 binding.torrentList.setLoading(false);
-                                adapter.submitList(loaded.list());
+                                Perf.onScreenUpdate();
+                                submitList(loaded.list());
                             }
                         },
-                        (Throwable t) -> Log.e(TAG, "Getting torrent info list error: " +
-                                Log.getStackTraceString(t)));
-    }
-
-    private void subscribeSearchList() {
-        searchDisposables.clear();
-        searchDisposables.add(observeSearchListTorrents());
-        searchDisposables.add(observeForceSearch());
-    }
-
-    private void unsubscribeSearchList() {
-        searchDisposables.clear();
-        viewModel.resetSearch();
-    }
-
-    private Disposable observeSearchListTorrents() {
-        return viewModel.observeAllTorrentsInfo()
-                .subscribeOn(Schedulers.io())
-                .flatMapSingle((state) -> {
-                    if (state instanceof TorrentListState.Initial) {
-                        return Single.just((TorrentListItemState) new TorrentListItemState.Initial());
-                    } else if (state instanceof TorrentListState.Loaded loaded) {
-                        return Flowable.fromIterable(loaded.list())
-                                .filter(viewModel.getSearchFilter())
-                                .map(TorrentListItem::new)
-                                .sorted(viewModel.getSorting())
-                                .toList()
-                                .map(TorrentListItemState.Loaded::new);
-                    }
-                    throw new IllegalStateException("Unknown state: " + state);
-                })
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((state) -> {
-                            if (state instanceof TorrentListItemState.Initial) {
-                                binding.searchTorrentList.setLoading(true);
-                            } else if (state instanceof TorrentListItemState.Loaded loaded) {
-                                binding.searchTorrentList.setLoading(false);
-                                searchAdapter.submitList(loaded.list());
-                            }
-                        },
-                        (Throwable t) -> Log.e(TAG, "Getting torrent info list error: " +
-                                Log.getStackTraceString(t)));
-    }
-
-    private Disposable observeForceSearch() {
-        return viewModel.observeForceSearch()
-                .filter((force) -> force)
-                .observeOn(Schedulers.io())
-                .subscribe((force) -> searchDisposables.add(getSearchTorrentsSingle()));
-    }
-
-    private Disposable getSearchTorrentsSingle() {
-        return viewModel.getAllTorrentsInfoSingle()
-                .subscribeOn(Schedulers.io())
-                .flatMap((infoList) ->
-                        Observable.fromIterable(infoList)
-                                .filter(viewModel.getSearchFilter())
-                                .map(TorrentListItem::new)
-                                .sorted(viewModel.getSorting())
-                                .toList()
-                )
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(searchAdapter::submitList,
-                        (Throwable t) -> Log.e(TAG, "Getting torrent info list error: " +
-                                Log.getStackTraceString(t)));
-    }
-
-    private void subscribeForceSortAndFilter() {
-        disposables.add(viewModel.observeForceSortAndFilter()
-                .filter((force) -> force)
-                .observeOn(Schedulers.io())
-                .subscribe((force) -> disposables.add(getAllTorrentsSingle())));
-    }
-
-    private Disposable getAllTorrentsSingle() {
-        return viewModel.getAllTorrentsInfoSingle()
-                .subscribeOn(Schedulers.io())
-                .flatMap((infoList) ->
-                        Observable.fromIterable(infoList)
-                                .filter(viewModel.getFilter())
-                                .map(TorrentListItem::new)
-                                .sorted(viewModel.getSorting())
-                                .toList()
-                )
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(adapter::submitList,
-                        (Throwable t) -> Log.e(TAG, "Getting torrent info list error: " +
-                                Log.getStackTraceString(t)));
+                        (Throwable t) -> Log.e(TAG, "Unable to get the torrents", t)));
     }
 
     private void subscribeTorrentsDeleted() {
         disposables.add(viewModel.observeTorrentsDeleted()
                 .subscribeOn(Schedulers.io())
-                .filter((id) -> {
-                    if (!isAdded()) {
-                        return false;
-                    }
-                    try {
-                        var navController = getDetailPaneNavHostFragment().getNavController();
-                        var entry = navController.getBackStackEntry(R.id.torrentDetailsFragment);
-                        var args = TorrentDetailsFragmentArgs.fromBundle(entry.getArguments());
-                        return args.getTorrentId().equals(id);
-                    } catch (IllegalArgumentException e) {
-                        return false;
-                    }
-                })
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((__) -> {
-                    if (!isAdded()) {
-                        return;
+                .filter((id) -> isAdded() && id.equals(getOpenTorrentId()))
+                .subscribe((id) -> {
+                    showDetailsOf(null);
+                    if (!isWideScreen()) {
+                        getSlidingPaneLayout().close();
                     }
-                    var navController = getDetailPaneNavHostFragment().getNavController();
-                    var slidingPaneLayout = getSlidingPaneLayout();
-
-                    // Clear back stack
-                    if (getDetailPaneNavHostFragment().getChildFragmentManager().getBackStackEntryCount() > 0) {
-                        navController.popBackStack();
-                    }
-
-                    var action = BlankFragmentDirections.actionOpenBlank();
-                    var options = new NavOptions.Builder();
-                    setDetailsNavAnimation(options);
-                    navController.navigate(action, options.build());
-                    slidingPaneLayout.close();
-                })
-        );
-    }
-
-    private void subscribeSessionStats() {
-        disposables.add(infoProvider.observeSessionStats()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(this::updateSessionStats));
-    }
-
-    private void subscribeNeedStartEngine() {
-        disposables.add(viewModel.observeNeedStartEngine()
-                .subscribeOn(Schedulers.io())
-                .filter((needStart) -> needStart)
-                .subscribe((needStart) -> viewModel.startEngine()));
-    }
-
-    private void subscribeTags() {
-        disposables.add(viewModel.observeTags()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(this::initTagChips)
-        );
-    }
-
-    private void initDrawer() {
-        var navBarFragment = activity.findNavBarFragment(this);
-        if (navBarFragment != null) {
-            navBarFragment.getDrawerLayout().setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
-            navBarFragment.getNavigationView().addView(drawerBinding.getRoot());
-        }
-
-        drawerBinding.statusClearButton.setOnClickListener((v) -> {
-            drawerBinding.drawerStatusChipGroup.clearCheck();
-            viewModel.setStatusFilter(List.of(TorrentFilterCollection.all()), true);
-        });
-        drawerBinding.dateAddedClearButton.setOnClickListener((v) -> {
-            drawerBinding.drawerDateAddedChipGroup.clearCheck();
-            viewModel.setDateAddedFilter(List.of(TorrentFilterCollection.all()), true);
-        });
-        drawerBinding.tagsClearButton.setOnClickListener((v) -> {
-            drawerBinding.drawerTagsChipGroup.clearCheck();
-            viewModel.setTagFilter(TorrentFilterCollection.all(), true);
-        });
-        drawerBinding.addTagButton.setOnClickListener((v) -> {
-            var action = HomeFragmentDirections.actionAddTagDialog();
-            NavHostFragment.findNavController(this).navigate(action);
-        });
-
-        var status = getSavedStatusFilters();
-        initStatusFilter(status);
-        var sort = getSavedSorting();
-        var direction = getSavedSortingDirection();
-        initSorting(sort, direction);
-        var dateAdded = getSavedDateAddedFilters();
-        initDateAddedFilter(dateAdded);
-        onAfterFiltersInit(status, sort, direction, dateAdded);
-
-        drawerBinding.sessionDhtNodesStat.setText(getString(R.string.session_stats_dht_nodes, 0));
-        String downloadUploadFmt = getString(R.string.session_stats_download_upload,
-                Formatter.formatFileSize(activity, 0),
-                Formatter.formatFileSize(activity, 0));
-        drawerBinding.sessionDownloadStat.setText(downloadUploadFmt);
-        drawerBinding.sessionUploadStat.setText(downloadUploadFmt);
-        drawerBinding.sessionListenPortStat.setText(getString(R.string.session_stats_listen_port,
-                getString(R.string.not_available)));
-    }
-
-    private void onAfterFiltersInit(
-            Set<DrawerStatusFilter> status,
-            DrawerSort sort,
-            DrawerSortDirection direction,
-            Set<DrawerDateAddedFilter> dateAdded
-    ) {
-        viewModel.setStatusFilter(status.stream()
-                        .map(Utils::getStatusFilterById)
-                        .collect(Collectors.toList()),
-                false);
-        var d = Utils.getSortingDirection(direction);
-        viewModel.setSort(Utils.getSortingById(sort, d), false);
-        viewModel.setDateAddedFilter(dateAdded.stream()
-                        .map(Utils::getDateAddedFilterById)
-                        .collect(Collectors.toList()),
-                true);
-    }
-
-    private void initStatusFilter(Set<DrawerStatusFilter> status) {
-        if (status.contains(DrawerStatusFilter.Downloaded)) {
-            drawerBinding.drawerStatusDownloaded.setChecked(true);
-        }
-        if (status.contains(DrawerStatusFilter.Downloading)) {
-            drawerBinding.drawerStatusDownloading.setChecked(true);
-        }
-        if (status.contains(DrawerStatusFilter.DownloadingMetadata)) {
-            drawerBinding.drawerStatusDownloadingMetadata.setChecked(true);
-        }
-        if (status.contains(DrawerStatusFilter.Error)) {
-            drawerBinding.drawerStatusError.setChecked(true);
-        }
-
-        drawerBinding.drawerStatusChipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            viewModel.setStatusFilter(checkedIds.stream()
-                            .map((id) -> {
-                                var s = Utils.getDrawerStatusFilterByChip(id);
-                                return s == null ? null : Utils.getStatusFilterById(s);
-                            })
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.toList()),
-                    true);
-            saveStatusFilters(checkedIds);
-        });
-    }
-
-    private void initSorting(DrawerSort sort, DrawerSortDirection direction) {
-        switch (sort) {
-            case None -> {
-            }
-            case DateAdded -> drawerBinding.drawerSortingDateAdded.setChecked(true);
-            case Size -> drawerBinding.drawerSortingSize.setChecked(true);
-            case Name -> drawerBinding.drawerSortingName.setChecked(true);
-            case Progress -> drawerBinding.drawerSortingProgress.setChecked(true);
-            case Eta -> drawerBinding.drawerSortingETA.setChecked(true);
-            case Peers -> drawerBinding.drawerSortingPeers.setChecked(true);
-        }
-
-        switch (direction) {
-            case Ascending -> drawerBinding.sortDirectionToggleButton.check(R.id.sort_asc_button);
-            case Descending -> drawerBinding.sortDirectionToggleButton.check(R.id.sort_desc_button);
-        }
-
-        drawerBinding.sortAscButton.setOnClickListener((v) -> {
-            setSortDirection(BaseSorting.Direction.ASC);
-            saveSortingDirection(DrawerSortDirection.Ascending);
-        });
-        drawerBinding.sortDescButton.setOnClickListener((v) -> {
-            setSortDirection(BaseSorting.Direction.DESC);
-            saveSortingDirection(DrawerSortDirection.Descending);
-        });
-
-        drawerBinding.drawerSortingChipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            var checkedId = checkedIds.isEmpty() ? View.NO_ID : checkedIds.get(0);
-            var d = getSavedSortingDirection();
-            var sortComparator = Utils.getSortingById(
-                    Utils.getDrawerSortingByChip(checkedId),
-                    Utils.getSortingDirection(d)
-            );
-            viewModel.setSort(sortComparator, true);
-            saveSorting(checkedId);
-        });
-    }
-
-    private void initDateAddedFilter(Set<DrawerDateAddedFilter> dateAdded) {
-        if (dateAdded.contains(DrawerDateAddedFilter.Today)) {
-            drawerBinding.drawerDateAddedToday.setChecked(true);
-        }
-        if (dateAdded.contains(DrawerDateAddedFilter.Yesterday)) {
-            drawerBinding.drawerDateAddedYesterday.setChecked(true);
-        }
-        if (dateAdded.contains(DrawerDateAddedFilter.Week)) {
-            drawerBinding.drawerDateAddedWeek.setChecked(true);
-        }
-        if (dateAdded.contains(DrawerDateAddedFilter.Month)) {
-            drawerBinding.drawerDateAddedMonth.setChecked(true);
-        }
-        if (dateAdded.contains(DrawerDateAddedFilter.Year)) {
-            drawerBinding.drawerDateAddedYear.setChecked(true);
-        }
-
-        drawerBinding.drawerDateAddedChipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            viewModel.setDateAddedFilter(checkedIds.stream()
-                            .map((id) -> {
-                                var d = Utils.getDrawerDateAddedFilterByChip(id);
-                                return d == null ? null : Utils.getDateAddedFilterById(d);
-                            })
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.toList()),
-                    true);
-            saveDateAddedFilters(checkedIds);
-        });
-    }
-
-    private void initTagChips(List<TagInfo> tags) {
-        var savedTags = getSavedTags();
-        drawerBinding.drawerTagsChipGroup.removeAllViews();
-
-        var noTagsChip = buildNoTagsChip(savedTags);
-        drawerBinding.drawerTagsChipGroup.addView(noTagsChip);
-
-        for (var tag : tags) {
-            var chip = new TorrentTagChip(activity, tag);
-            chip.setClickable(true);
-            if (savedTags.contains(new DrawerTagFilter.Item(tag.id))) {
-                chip.setChecked(true);
-            }
-            chip.setCloseIcon(ResourcesCompat.getDrawable(
-                    getResources(), R.drawable.ic_more_vert_24px, null));
-            chip.setOnCloseIconClickListener((v) -> {
-                var popup = new PopupMenu(v.getContext(), v);
-                popup.inflate(R.menu.tag_item_popup);
-                popup.setOnMenuItemClickListener((menuItem) -> {
-                    var menuId = menuItem.getItemId();
-                    if (menuId == R.id.edit_tag_menu) {
-                        var action = HomeFragmentDirections
-                                .actionEditTagDialog()
-                                .setTag(tag);
-                        NavHostFragment.findNavController(this).navigate(action);
-                    } else if (menuId == R.id.delete_tag_menu) {
-                        disposables.add(viewModel.deleteTag(tag)
-                                .subscribeOn(Schedulers.io())
-                                .observeOn(AndroidSchedulers.mainThread())
-                                .subscribe(() -> {
-                                            drawerBinding.drawerTagsChipGroup.removeView(chip);
-                                            updateTagsGroup(noTagsChip);
-                                        },
-                                        (e) -> {
-                                            Log.e(TAG, Log.getStackTraceString(e));
-                                            Snackbar.make(
-                                                    binding.coordinatorLayout,
-                                                    R.string.tag_deleting_failed,
-                                                    Snackbar.LENGTH_LONG
-                                            ).show();
-                                        }));
-                    }
-                    return true;
-                });
-                popup.show();
-            });
-            chip.setOnClickListener((v) -> updateTagsGroup(noTagsChip));
-            drawerBinding.drawerTagsChipGroup.addView(chip);
-        }
-
-        drawerBinding.drawerTagsChipGroup.setOnCheckedStateChangeListener(
-                (group, checkedIds) -> saveTags(checkedIds)
-        );
-
-        applyTagFilter();
-    }
-
-    @NonNull
-    private TorrentTagChip buildNoTagsChip(Set<DrawerTagFilter> savedTags) {
-        var noTagsChip = new TorrentTagChip(
-                activity,
-                R.drawable.ic_label_off_24px,
-                R.string.without_tags
-        );
-        noTagsChip.setId(R.id.tag_no_tags_item);
-        noTagsChip.setClickable(true);
-        if (savedTags.contains(new DrawerTagFilter.NoTags())) {
-            noTagsChip.setChecked(true);
-        }
-        noTagsChip.setCloseIconVisible(false);
-        noTagsChip.setOnClickListener((v) -> {
-            drawerBinding.drawerTagsChipGroup.clearCheck();
-            noTagsChip.setChecked(true);
-            viewModel.setTagFilter(TorrentFilterCollection.noTags(), true);
-        });
-        return noTagsChip;
-    }
-
-    private List<TagInfo> getTagsByChipId(List<Integer> ids) {
-        return ids
-                .stream()
-                .map((id) -> {
-                    TorrentTagChip chip = drawerBinding.drawerTagsChipGroup.findViewById(id);
-                    return chip.getTag();
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-    }
-
-    private void updateTagsGroup(TorrentTagChip noTagsChip) {
-        applyTagFilter();
-        noTagsChip.setChecked(false);
-    }
-
-    private void applyTagFilter() {
-        var checkedIds = drawerBinding.drawerTagsChipGroup.getCheckedChipIds();
-        if (checkedIds.contains(R.id.tag_no_tags_item)) {
-            viewModel.setTagFilter(TorrentFilterCollection.noTags(), true);
-            return;
-        }
-        var checkedTags = getTagsByChipId(checkedIds);
-        if (checkedTags.isEmpty()) {
-            viewModel.setTagFilter(TorrentFilterCollection.all(), true);
-        } else {
-            viewModel.setTagFilter(TorrentFilterCollection.tags(checkedTags), true);
-        }
-    }
-
-    private Set<DrawerStatusFilter> getSavedStatusFilters() {
-        var json = PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .getString(
-                        getString(R.string.pref_key_drawer_status_selected_items),
-                        null
-                );
-        return viewModel.decodeDrawerStatusFilter(json);
-    }
-
-    private void saveStatusFilters(@NonNull List<Integer> chipIds) {
-        var list = chipIds.stream()
-                .map(Utils::getDrawerStatusFilterByChip)
-                .collect(Collectors.toList());
-        PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .edit()
-                .putString(
-                        getString(R.string.pref_key_drawer_status_selected_items),
-                        viewModel.encodeDrawerStatusFilter(list)
-                )
-                .apply();
-    }
-
-    private DrawerSort getSavedSorting() {
-        var json = PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .getString(
-                        getString(R.string.pref_key_drawer_sorting_selected_item),
-                        null
-                );
-        return viewModel.decodeDrawerSorting(json);
-    }
-
-    private void saveSorting(int chipId) {
-        var json = viewModel.encodeDrawerSorting(Utils.getDrawerSortingByChip(chipId));
-        PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .edit()
-                .putString(getString(R.string.pref_key_drawer_sorting_selected_item), json)
-                .apply();
-    }
-
-    private DrawerSortDirection getSavedSortingDirection() {
-        var json = PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .getString(
-                        getString(R.string.pref_key_drawer_sorting_direction),
-                        null
-                );
-
-        return viewModel.decodeDrawerSortingDirection(json);
-    }
-
-    private void saveSortingDirection(DrawerSortDirection direction) {
-        var json = viewModel.encodeDrawerSortingDirection(direction);
-        PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .edit()
-                .putString(getString(R.string.pref_key_drawer_sorting_direction), json)
-                .apply();
-    }
-
-    private void setSortDirection(BaseSorting.Direction direction) {
-        var comparator = viewModel.getSorting();
-        var sort = comparator.sorting();
-        viewModel.setSort(new TorrentSortingComparator(new TorrentSorting(
-                        TorrentSorting.SortingColumns.fromValue(sort.getColumnName()), direction
-                )),
-                true
-        );
-    }
-
-    private Set<DrawerTagFilter> getSavedTags() {
-        var json = PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .getString(
-                        getString(R.string.pref_key_drawer_tags_selected_items),
-                        null
-                );
-
-        return viewModel.decodeDrawerTagFilter(json);
-    }
-
-    private void saveTags(List<Integer> chipIds) {
-        List<DrawerTagFilter> tags = chipIds
-                .stream()
-                .map((id) -> {
-                    TorrentTagChip chip = drawerBinding.drawerTagsChipGroup.findViewById(id);
-                    if (chip.getId() == R.id.tag_no_tags_item) {
-                        return new DrawerTagFilter.NoTags();
-                    } else {
-                        var tag = chip.getTag();
-                        return tag == null ? null : new DrawerTagFilter.Item(tag.id);
-                    }
-                })
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
-        var json = viewModel.encodeDrawerTagFilter(tags);
-        PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .edit()
-                .putString(getString(R.string.pref_key_drawer_tags_selected_items), json)
-                .apply();
-    }
-
-    private Set<DrawerDateAddedFilter> getSavedDateAddedFilters() {
-        var json = PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .getString(
-                        getString(R.string.pref_key_drawer_date_added_selected_items),
-                        null
-                );
-        return viewModel.decodeDrawerDateAddedFilter(json);
-    }
-
-    private void saveDateAddedFilters(@NonNull List<Integer> chipIds) {
-        var list = chipIds.stream()
-                .map(Utils::getDrawerDateAddedFilterByChip)
-                .collect(Collectors.toList());
-        var json = viewModel.encodeDrawerDateAddedFilter(list);
-        PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .edit()
-                .putString(getString(R.string.pref_key_drawer_date_added_selected_items), json)
-                .apply();
-    }
-
-    private void updateSessionStats(SessionStats stats) {
-        long dhtNodes = 0;
-        long totalDownload = 0;
-        long totalUpload = 0;
-        long downloadSpeed = 0;
-        long uploadSpeed = 0;
-        int listenPort = -1;
-
-        if (stats != null) {
-            dhtNodes = stats.dhtNodes;
-            totalDownload = stats.totalDownload;
-            totalUpload = stats.totalUpload;
-            downloadSpeed = stats.downloadSpeed;
-            uploadSpeed = stats.uploadSpeed;
-            listenPort = stats.listenPort;
-        }
-
-        drawerBinding.sessionDhtNodesStat.setText(getString(R.string.session_stats_dht_nodes, dhtNodes));
-        drawerBinding.sessionDownloadStat.setText(getString(R.string.session_stats_download_upload,
-                Formatter.formatFileSize(activity, totalDownload),
-                Formatter.formatFileSize(activity, downloadSpeed)));
-        drawerBinding.sessionUploadStat.setText(getString(R.string.session_stats_download_upload,
-                Formatter.formatFileSize(activity, totalUpload),
-                Formatter.formatFileSize(activity, uploadSpeed)));
-        drawerBinding.sessionListenPortStat.setText(getString(R.string.session_stats_listen_port,
-                listenPort <= 0 ?
-                        getString(R.string.not_available) :
-                        Integer.toString(listenPort)));
+                    markOpenTorrent();
+                }));
     }
 
     private final TorrentListAdapter.ClickListener torrentClickListener = new TorrentListAdapter.ClickListener() {
@@ -1197,31 +578,28 @@ public class HomeFragment extends AbstractListDetailFragment {
 
         @Override
         public void onItemPauseClicked(@NonNull TorrentListItem item) {
-            viewModel.pauseResumeTorrent(item.torrentId);
+            viewModel.setPaused(List.of(item.torrentId), !item.isPaused());
+        }
+
+        @Override
+        public boolean isItemSelected(@NonNull TorrentListItem item) {
+            return viewModel.selectedIds.contains(item.torrentId);
+        }
+
+        @Override
+        public void onItemSelected(@NonNull TorrentListItem item, boolean selected) {
+            boolean changed = selected
+                    ? viewModel.selectedIds.add(item.torrentId)
+                    : viewModel.selectedIds.remove(item.torrentId);
+            if (changed) {
+                viewModel.updateSelection(adapter.getItemCount());
+            }
         }
     };
 
-    private void openTorrentDetails(String torrentId) {
-        var navController = getDetailPaneNavHostFragment().getNavController();
-        var slidingPaneLayout = getSlidingPaneLayout();
-
-        // Clear back stack
-        if (getDetailPaneNavHostFragment().getChildFragmentManager().getBackStackEntryCount() > 0) {
-            navController.popBackStack();
-        }
-
-        var action = TorrentDetailsFragmentDirections.actionTorrentDetails(torrentId);
-        var options = new NavOptions.Builder();
-        setDetailsNavAnimation(options);
-        navController.navigate(action, options.build());
-        slidingPaneLayout.open();
-
-        binding.searchView.handleBackInvoked();
-    }
-
     @SuppressLint("RestrictedApi")
     private void showFabMenu(View v) {
-        getAddTorrentFab().setImageResource(R.drawable.add_to_close_anim);
+        binding.addTorrentFab.setImageResource(R.drawable.add_to_close_anim);
         startFabIconAnim();
 
         var popupWrapper = new ContextThemeWrapper(activity, R.style.App_Components_FloatingActionButton_Menu);
@@ -1250,7 +628,7 @@ public class HomeFragment extends AbstractListDetailFragment {
         }
 
         popup.setOnDismissListener((menu) -> {
-            getAddTorrentFab().setImageResource(R.drawable.close_to_add_anim);
+            binding.addTorrentFab.setImageResource(R.drawable.close_to_add_anim);
             startFabIconAnim();
         });
 
@@ -1271,55 +649,47 @@ public class HomeFragment extends AbstractListDetailFragment {
     }
 
     private void startFabIconAnim() {
-        ((AnimatedVectorDrawable) getAddTorrentFab().getDrawable()).start();
+        ((AnimatedVectorDrawable) binding.addTorrentFab.getDrawable()).start();
     }
 
-    private void setContextualAppBarTitle(int itemCount) {
-        binding.contextualAppBar.setTitle(String.valueOf(itemCount));
-    }
+    /*
+     * Completed torrents leave the list at once and keep their files.
+     * Unfinished torrents are removed only after a confirmation.
+     */
 
-    private void startContextualMode() {
-        binding.searchBar.expand(binding.contextualAppBarContainer, binding.appBarLayout);
-    }
-
-    private void collapseContextualAppBar() {
-        binding.searchBar.collapse(binding.contextualAppBarContainer, binding.appBarLayout);
-    }
-
-    private void finishContextualMode() {
-        selectionTracker.clearSelection();
-        if (searchSelectionTracker != null) {
-            searchSelectionTracker.clearSelection();
-        }
-    }
-
-    boolean onContextualMenuItemClickListener(MenuItem item) {
-        int itemId = item.getItemId();
-        if (itemId == R.id.delete_torrent_menu) {
-            deleteTorrentsDialog();
-        } else if (itemId == R.id.select_all_torrent_menu) {
-            selectAllTorrents();
-        } else if (itemId == R.id.force_recheck_torrent_menu) {
-            forceRecheckTorrents();
-            finishContextualMode();
-        } else if (itemId == R.id.force_announce_torrent_menu) {
-            forceAnnounceTorrents();
-            finishContextualMode();
-        }
-
-        return true;
-    }
-
-    private void deleteTorrentsDialog() {
+    private void removeSelectedTorrents() {
         if (!isAdded()) {
             return;
         }
 
-        var action = HomeFragmentDirections.actionDeleteTorrentDialog(
-                currentSelectionTracker().getSelection().size(),
-                KEY_DELETE_TORRENT_DIALOG_REQUEST
-        );
-        NavHostFragment.findNavController(this).navigate(action);
+        var completed = new ArrayList<String>();
+        var unfinished = new ArrayList<TorrentListItem>();
+        for (var item : adapter.getCurrentList()) {
+            if (viewModel.selectedIds.contains(item.torrentId)) {
+                if (item.isCompleted()) {
+                    completed.add(item.torrentId);
+                } else {
+                    unfinished.add(item);
+                }
+            }
+        }
+        if (!completed.isEmpty()) {
+            viewModel.deleteTorrents(completed, false);
+            completed.forEach(viewModel.selectedIds::remove);
+            onSelectionUpdated();
+        }
+        var navController = NavHostFragment.findNavController(this);
+        var dest = navController.getCurrentDestination();
+        /* A second tap while the question is already on its way */
+        if (!unfinished.isEmpty() && dest != null && dest.getId() == R.id.homeFragment) {
+            var ids = unfinished.stream().map((item) -> item.torrentId).toArray(String[]::new);
+            navController.navigate(HomeFragmentDirections.actionDeleteTorrentDialog(
+                    ids,
+                    unfinished.get(0).name,
+                    completed.size(),
+                    KEY_DELETE_TORRENT_DIALOG_REQUEST
+            ));
+        }
     }
 
     private void addLinkDialog() {
@@ -1341,50 +711,5 @@ public class HomeFragment extends AbstractListDetailFragment {
     private void createTorrentDialog() {
         var action = NavBarFragmentDirections.actionCreateTorrent();
         activity.getRootNavController().navigate(action);
-    }
-
-    private void deleteTorrents(boolean withFiles) {
-        MutableSelection<TorrentListItem> selections = new MutableSelection<>();
-        currentSelectionTracker().copySelection(selections);
-
-        disposables.add(Observable.fromIterable(selections)
-                .map((selection -> selection.torrentId))
-                .toList()
-                .subscribe((ids) -> viewModel.deleteTorrents(ids, withFiles)));
-
-        finishContextualMode();
-    }
-
-    @SuppressLint("RestrictedApi")
-    private void selectAllTorrents() {
-        boolean isSearch = activeSelectionTracker == searchSelectionTracker;
-        var targetAdapter = isSearch ? searchAdapter : adapter;
-        var targetTracker = isSearch ? searchSelectionTracker : selectionTracker;
-
-        int n = targetAdapter.getItemCount();
-        if (n > 0) {
-            targetTracker.startRange(0);
-            targetTracker.extendRange(n - 1);
-        }
-    }
-
-    private void forceRecheckTorrents() {
-        MutableSelection<TorrentListItem> selections = new MutableSelection<>();
-        currentSelectionTracker().copySelection(selections);
-
-        disposables.add(Observable.fromIterable(selections)
-                .map((selection -> selection.torrentId))
-                .toList()
-                .subscribe((ids) -> viewModel.forceRecheckTorrents(ids)));
-    }
-
-    private void forceAnnounceTorrents() {
-        MutableSelection<TorrentListItem> selections = new MutableSelection<>();
-        currentSelectionTracker().copySelection(selections);
-
-        disposables.add(Observable.fromIterable(selections)
-                .map((selection -> selection.torrentId))
-                .toList()
-                .subscribe((ids) -> viewModel.forceAnnounceTorrents(ids)));
     }
 }

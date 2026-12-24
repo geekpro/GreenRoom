@@ -22,6 +22,7 @@ package org.proninyaroslav.libretorrent.core.model;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -52,6 +53,8 @@ import org.proninyaroslav.libretorrent.core.model.data.metainfo.TorrentMetaInfo;
 import org.proninyaroslav.libretorrent.core.model.session.TorrentDownload;
 import org.proninyaroslav.libretorrent.core.model.session.TorrentSession;
 import org.proninyaroslav.libretorrent.core.model.session.TorrentSessionImpl;
+import org.proninyaroslav.libretorrent.core.model.session.TorrentSnapshot;
+import org.proninyaroslav.libretorrent.core.storage.AppDatabase;
 import org.proninyaroslav.libretorrent.core.model.stream.TorrentInputStream;
 import org.proninyaroslav.libretorrent.core.model.stream.TorrentStream;
 import org.proninyaroslav.libretorrent.core.model.stream.TorrentStreamServer;
@@ -62,8 +65,8 @@ import org.proninyaroslav.libretorrent.core.storage.TorrentRepository;
 import org.proninyaroslav.libretorrent.core.system.FileDescriptorWrapper;
 import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
 import org.proninyaroslav.libretorrent.core.system.SystemFacadeHelper;
+import org.proninyaroslav.libretorrent.core.utils.Perf;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
-import org.proninyaroslav.libretorrent.receiver.ConnectionReceiver;
 import org.proninyaroslav.libretorrent.receiver.PowerReceiver;
 import org.proninyaroslav.libretorrent.service.TorrentService;
 import org.proninyaroslav.libretorrent.ui.TorrentNotifier;
@@ -78,23 +81,28 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Observable;
+import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.core.SingleEmitter;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
+import io.reactivex.rxjava3.subjects.PublishSubject;
 
 public class TorrentEngine {
     private static final String TAG = TorrentEngine.class.getSimpleName();
+    private static final int ENGINE_START_TIMEOUT = 60; /* s */
 
     private final Context appContext;
     private final TorrentSession session;
@@ -106,11 +114,21 @@ public class TorrentEngine {
     private final CompositeDisposable disposables = new CompositeDisposable();
     private TorrentFileObserver fileObserver;
     private final PowerReceiver powerReceiver = new PowerReceiver();
-    private final ConnectionReceiver connectionReceiver = new ConnectionReceiver();
+    private final StallRecovery stallRecovery;
     private final FileSystemFacade fs;
     private final DownloadsCompletedListener downloadsCompleted;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final SessionErrorFilter errorFilter = new SessionErrorFilter();
+
+    private final TorrentRowsCache torrentRows;
+    private final TorrentPriorities priorities;
+    /*
+     * Settings are applied one after another away from the UI thread: the engine can take
+     * seconds to answer while it is busy
+     */
+    private final Scheduler settingsThread = Schedulers.from(Executors.newSingleThreadExecutor(
+            (r) -> new Thread(r, "ApplySettings")));
+    private final PublishSubject<Boolean> priorityChanges = PublishSubject.create();
 
     private static volatile TorrentEngine INSTANCE;
 
@@ -132,17 +150,22 @@ public class TorrentEngine {
         fs = SystemFacadeHelper.getFileSystemFacade(appContext);
         pref = RepositoryHelper.getSettingsRepository(appContext);
         notifier = TorrentNotifier.getInstance(appContext);
-        downloadsCompleted = new DownloadsCompletedListener(this);
+        torrentRows = new TorrentRowsCache(AppDatabase.getInstance(appContext), repo, tagRepo);
+        priorities = new TorrentPriorities(appContext);
         session = new TorrentSessionImpl(repo,
                 fs,
                 SystemFacadeHelper.getSystemFacade(appContext));
+        downloadsCompleted = new DownloadsCompletedListener(session);
+        stallRecovery = new StallRecovery(appContext, session, pref);
         session.setSettings(pref.readSessionSettings(), false);
         session.addListener(engineListener);
     }
 
     private void handleAutoStop() {
-        if (pref.shutdownDownloadsComplete())
+        if (pref.shutdownDownloadsComplete()) {
+            Log.i(TAG, "All downloads are complete, shutting down");
             forceStop();
+        }
     }
 
     public void start() {
@@ -235,20 +258,27 @@ public class TorrentEngine {
         if (isRunning())
             return;
 
-        switchConnectionReceiver();
+        stallRecovery.start();
         switchPowerReceiver();
         disposables.add(pref.observeSettingsChanged()
-                .subscribe(this::handleSettingsChanged));
+                .observeOn(settingsThread)
+                .subscribe((key) -> {
+                    try {
+                        handleSettingsChanged(key);
+                    } catch (Exception e) {
+                        /* Otherwise all later changes would be ignored */
+                        Log.e(TAG, "Unable to apply " + key, e);
+                    }
+                }));
 
         disposables.add(downloadsCompleted.listen()
-                .subscribe(
-                        this::handleAutoStop,
-                        (err) -> {
-                            Log.e(TAG, "Auto stop error: " +
-                                    Log.getStackTraceString(err));
-                            handleAutoStop();
-                        }
-                ));
+                .subscribe((__) -> handleAutoStop(),
+                        (err) -> Log.e(TAG, "Auto stop error", err)));
+
+        disposables.add(priorityChanges
+                .debounce(500, TimeUnit.MILLISECONDS, Schedulers.io())
+                .subscribe((__) -> session.applyPriorities(priorities::get),
+                        (err) -> Log.e(TAG, "Unable to apply priorities", err)));
 
         disposables.add(session.getLogger().observeDataSetChanged()
                 .subscribe((change) -> {
@@ -282,7 +312,8 @@ public class TorrentEngine {
     public void forceStop() {
         Intent i = new Intent(appContext, TorrentService.class);
         i.setAction(TorrentService.ACTION_SHUTDOWN);
-        Utils.startServiceBackground(appContext, i);
+        /* Not as a foreground service: it only has to stop, without showing a notification first */
+        appContext.startService(i);
     }
 
     /*
@@ -293,11 +324,20 @@ public class TorrentEngine {
         if (!isRunning())
             return;
 
+        stallRecovery.stop();
         disposables.clear();
         stopWatchDir();
         stopStreamingServer();
         session.requestStop();
         cleanTemp();
+    }
+
+    /*
+     * Waits until the state of all stopped torrents is written to the database
+     */
+
+    public void waitUntilSaved() {
+        session.waitUntilSaved();
     }
 
     public boolean isRunning() {
@@ -399,6 +439,40 @@ public class TorrentEngine {
         return session.addTorrent(params, removeFile);
     }
 
+    /*
+     * Starts downloading to the default folder at once, without any questions.
+     * Starts the engine first if necessary.
+     */
+
+    public Single<String> addMagnet(@NonNull String uri) {
+        return Single.fromCallable(() -> {
+                    start();
+                    return observeEngineRunning()
+                            .filter((isRunning) -> isRunning)
+                            .firstOrError()
+                            .timeout(ENGINE_START_TIMEOUT, TimeUnit.SECONDS)
+                            .blockingGet();
+                })
+                .map((isRunning) -> {
+                    var info = session.parseMagnet(uri);
+                    var name = TextUtils.isEmpty(info.getName()) ? info.getSha1hash() : info.getName();
+                    session.addTorrent(new AddTorrentParams(
+                            uri,
+                            true,
+                            info.getSha1hash(),
+                            name,
+                            new Priority[0],
+                            Uri.parse(pref.saveTorrentsIn()),
+                            false,
+                            false,
+                            new ArrayList<>(),
+                            false
+                    ), false);
+                    return name;
+                })
+                .subscribeOn(Schedulers.io());
+    }
+
     public Pair<MagnetInfo, Single<TorrentMetaInfo>> fetchMagnet(@NonNull String uri) throws Exception {
         if (!isRunning())
             return null;
@@ -472,28 +546,29 @@ public class TorrentEngine {
         session.cancelFetchMagnet(infoHash);
     }
 
-    public void pauseResumeTorrent(@NonNull String id) {
+    public void setPaused(@NonNull List<String> ids, boolean paused) {
         disposables.add(Completable.fromRunnable(() -> {
-                    TorrentDownload task = session.getTask(id);
-                    if (task == null)
-                        return;
-                    try {
-                        if (task.isPaused())
-                            task.resumeManually();
-                        else
-                            task.pauseManually();
-
-                    } catch (Exception e) {
-                        /* Ignore */
+                    if (isRunning()) {
+                        session.setPausedManually(ids, paused);
                     }
-
                 }).subscribeOn(Schedulers.io())
                 .subscribe());
+    }
+
+    /*
+     * 1 is high, 0 is normal, -1 is low
+     */
+
+    public void setPriority(@NonNull List<String> ids, int priority) {
+        priorities.set(ids, priority);
+        session.notifyTorrentsUpdated();
+        priorityChanges.onNext(true);
     }
 
     public void forceRecheckTorrents(@NonNull List<String> ids) {
         disposables.add(Observable.fromIterable(ids)
                 .filter(Objects::nonNull)
+                .observeOn(Schedulers.io())
                 .subscribe((id) -> {
                     if (!isRunning())
                         return;
@@ -505,16 +580,9 @@ public class TorrentEngine {
     }
 
     public void forceAnnounceTorrents(@NonNull List<String> ids) {
-        disposables.add(Observable.fromIterable(ids)
-                .filter(Objects::nonNull)
-                .subscribe((id) -> {
-                    if (!isRunning())
-                        return;
-
-                    TorrentDownload task = session.getTask(id);
-                    if (task != null)
-                        task.requestTrackerAnnounce();
-                }));
+        if (isRunning()) {
+            stallRecovery.searchPeers(ids);
+        }
     }
 
     public void deleteTorrents(@NonNull List<String> ids, boolean withFiles) {
@@ -636,10 +704,16 @@ public class TorrentEngine {
         return task.pieces();
     }
 
+    private List<String> getAllIds() {
+        return session.getTasks().stream()
+                .map(TorrentDownload::getTorrentId)
+                .collect(Collectors.toList());
+    }
+
     public void pauseAll() {
         disposables.add(Completable.fromRunnable(() -> {
                     if (isRunning())
-                        session.pauseAllManually();
+                        session.setPausedManually(getAllIds(), true);
 
                 }).subscribeOn(Schedulers.io())
                 .subscribe());
@@ -648,7 +722,7 @@ public class TorrentEngine {
     public void resumeAll() {
         disposables.add(Completable.fromRunnable(() -> {
                     if (isRunning())
-                        session.resumeAllManually();
+                        session.setPausedManually(getAllIds(), false);
 
                 }).subscribeOn(Schedulers.io())
                 .subscribe());
@@ -750,19 +824,11 @@ public class TorrentEngine {
      * Do not run in the UI thread
      */
 
-    public TorrentInfo makeInfoSync(@NonNull String id) {
-        Torrent torrent = repo.getTorrentById(id);
-        if (torrent == null) {
-            return null;
-        }
-        List<TagInfo> tags = tagRepo.getByTorrentId(id);
-
-        return makeInfo(torrent, tags);
-    }
 
     private TorrentInfo makeInfo(Torrent torrent, List<TagInfo> tags) {
         TorrentDownload task = session.getTask(torrent.id);
-        if (task == null || !task.isValid() || task.isStopped()) {
+        TorrentSnapshot live = session.getSnapshot(torrent.id);
+        if (task == null || live == null || task.isStopped()) {
             return new TorrentInfo(
                     torrent.id,
                     torrent.name,
@@ -771,26 +837,32 @@ public class TorrentEngine {
                     tags
             );
         } else {
-            return new TorrentInfo(
+            var info = new TorrentInfo(
                     torrent.id,
                     torrent.name,
-                    task.getStateCode(),
-                    task.getProgress(),
-                    task.getReceivedBytes(),
-                    task.getTotalSentBytes(),
-                    task.getTotalWanted(),
-                    task.getDownloadSpeed(),
-                    task.getUploadSpeed(),
-                    task.getETA(),
+                    live.stateCode(),
+                    live.progress(),
+                    live.receivedBytes(),
+                    live.sentBytes(),
+                    live.totalWanted(),
+                    live.downloadSpeed(),
+                    live.uploadSpeed(),
+                    live.eta(),
                     torrent.dateAdded,
-                    task.getTotalPeers(),
-                    task.getConnectedPeers(),
+                    live.totalPeers(),
+                    live.connectedPeers(),
                     torrent.error,
-                    task.isSequentialDownload(),
+                    live.sequentialDownload(),
                     task.getFilePriorities(),
                     tags,
                     task.isFirstLastPiecePriority()
             );
+            /* The check runs only every few seconds */
+            info.stalled = live.downloadSpeed() == 0 && stallRecovery.isStalled(torrent.id);
+            info.peerSearch = stallRecovery.getSearch(torrent.id);
+            info.waitingForCheck = live.waitingForCheck();
+            info.priority = priorities.get(torrent.id);
+            return info;
         }
     }
 
@@ -799,17 +871,29 @@ public class TorrentEngine {
      */
 
     public List<TorrentInfo> makeInfoListSync() {
-        ArrayList<TorrentInfo> stateList = new ArrayList<>();
-
-        for (Torrent torrent : repo.getAllTorrents()) {
-            if (torrent == null) {
-                continue;
-            }
-            List<TagInfo> tags = tagRepo.getByTorrentId(torrent.id);
-            stateList.add(makeInfo(torrent, tags));
+        long start = System.nanoTime();
+        var rows = torrentRows.get();
+        ArrayList<TorrentInfo> stateList = new ArrayList<>(rows.size());
+        for (var row : rows) {
+            stateList.add(makeInfo(row.torrent(), row.tags()));
         }
+        Perf.onListBuilt(start, stateList.size());
 
         return stateList;
+    }
+
+    public void requestTorrentUpdates() {
+        if (isRunning()) {
+            session.requestTorrentUpdates();
+        }
+    }
+
+    /*
+     * Calls the listener when torrents or their tags are changed in the database
+     */
+
+    public void setTorrentRowsChangedListener(@NonNull Runnable listener) {
+        torrentRows.setListener(listener);
     }
 
     /*
@@ -845,24 +929,20 @@ public class TorrentEngine {
                 task.getTotalLeechers());
     }
 
+    @Nullable
     public List<TrackerInfo> makeTrackerInfoList(@NonNull String id) {
-        if (!isRunning())
-            return new ArrayList<>();
-
-        TorrentDownload task = session.getTask(id);
+        TorrentDownload task = isRunning() ? session.getTask(id) : null;
         if (task == null)
-            return new ArrayList<>();
+            return null;
 
         return task.getTrackerInfoList();
     }
 
+    @Nullable
     public List<PeerInfo> makePeerInfoList(@NonNull String id) {
-        if (!isRunning())
-            return new ArrayList<>();
-
-        TorrentDownload task = session.getTask(id);
+        TorrentDownload task = isRunning() ? session.getTask(id) : null;
         if (task == null)
-            return new ArrayList<>();
+            return null;
 
         return task.getPeerInfoList();
     }
@@ -957,12 +1037,23 @@ public class TorrentEngine {
         }
     }
 
-    private boolean saveTorrentFile(String id, Uri destDir, String fileName) throws IOException, UnknownUriException {
+    private synchronized boolean saveTorrentFile(String id, Uri destDir, String fileName) throws IOException, UnknownUriException {
+        TorrentDownload task = session.getTask(id);
+        /* A magnet has nothing to save until its metadata arrives */
+        if (task == null || !task.hasMetadata())
+            return true;
+
         byte[] bencode = getBencode(id);
         if (bencode == null)
             return false;
 
         String name = (fileName != null ? fileName : id);
+
+        /* Never replace a saved file of another torrent that has the same name */
+        Uri existing = fs.getFileUri(destDir, name);
+        if (existing != null && fs.fileExists(existing) && !isSameTorrentFile(existing, id)) {
+            name = name.replaceFirst("\\.torrent$", " (" + id.substring(0, 8) + ").torrent");
+        }
 
         Uri path = fs.createFile(destDir, name, true);
         if (path == null)
@@ -971,6 +1062,15 @@ public class TorrentEngine {
         fs.write(bencode, path);
 
         return true;
+    }
+
+    private boolean isSameTorrentFile(Uri file, String id) {
+        try (FileDescriptorWrapper w = fs.getFD(file);
+             FileInputStream is = new FileInputStream(w.open("r"))) {
+            return id.equals(new TorrentMetaInfo(is).sha1Hash);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void switchPowerReceiver() {
@@ -993,34 +1093,13 @@ public class TorrentEngine {
         }
     }
 
-    private void switchConnectionReceiver() {
-        boolean unmeteredOnly = pref.unmeteredConnectionsOnly();
-        boolean roaming = pref.enableRoaming();
-
-        try {
-            appContext.unregisterReceiver(connectionReceiver);
-
-        } catch (IllegalArgumentException e) {
-            /* Ignore non-registered receiver */
-        }
-        if (unmeteredOnly || roaming) {
-            ContextCompat.registerReceiver(appContext, connectionReceiver, ConnectionReceiver.getFilter(), ContextCompat.RECEIVER_NOT_EXPORTED);
-        }
-    }
-
     private boolean checkPauseTorrents() {
         boolean batteryControl = pref.batteryControl();
         boolean customBatteryControl = pref.customBatteryControl();
         int customBatteryControlValue = pref.customBatteryControlValue();
         boolean onlyCharging = pref.onlyCharging();
-        boolean unmeteredOnly = pref.unmeteredConnectionsOnly();
-        boolean roaming = pref.enableRoaming();
 
         boolean stop = false;
-        if (roaming)
-            stop = Utils.isRoaming(appContext);
-        if (unmeteredOnly)
-            stop = Utils.isMetered(appContext);
         if (onlyCharging)
             stop |= !Utils.isBatteryCharging(appContext);
         if (customBatteryControl)
@@ -1092,14 +1171,6 @@ public class TorrentEngine {
         s.proxyPassword = pref.proxyPassword();
 
         session.setSettings(s);
-    }
-
-    private SessionSettings.EncryptMode getEncryptInConnectionsMode() {
-        return SessionSettings.EncryptMode.fromValue(pref.encryptInConnectionsMode());
-    }
-
-    private SessionSettings.EncryptMode getEncryptOutConnectionsMode() {
-        return SessionSettings.EncryptMode.fromValue(pref.encryptOutConnectionsMode());
     }
 
     private void startWatchDir() {
@@ -1222,14 +1293,10 @@ public class TorrentEngine {
         SessionSettings settings = session.getSettings();
         settings.useRandomPort = useRandomPort;
         if (!useRandomPort) {
-            int first = pref.portRangeFirst();
-            int second = pref.portRangeSecond();
-            if (first != -1 && second != -1) {
-                settings.portRangeFirst = first;
-                settings.portRangeSecond = second;
-            }
+            /* Keep the current port from now on */
+            pref.fixedPort(settings.portRangeFirst);
         }
-        session.setSettings(settings, false);
+        session.setSettings(settings, true);
     }
 
     private void setPortRange(int first, int second) {
@@ -1259,9 +1326,17 @@ public class TorrentEngine {
 
         @Override
         public void onTorrentAdded(@NonNull String id) {
-            if (pref.saveTorrentFiles())
-                saveTorrentFileIn(repo.getTorrentById(id),
-                        Uri.parse(pref.saveTorrentFilesIn()));
+            priorityChanges.onNext(true);
+            if (pref.saveTorrentFiles()) {
+                /*
+                 * This is the thread that delivers engine events, and building the file waits
+                 * for such an event, so it has to run somewhere else
+                 */
+                disposables.add(repo.getTorrentByIdSingle(id)
+                        .subscribeOn(Schedulers.io())
+                        .subscribe((torrent) -> saveTorrentFileIn(torrent, Uri.parse(pref.saveTorrentFilesIn())),
+                                (Throwable t) -> Log.e(TAG, "Unable to save torrent file of " + id, t)));
+            }
 
             if (checkPauseTorrents()) {
                 disposables.add(Completable.fromRunnable(() -> {
@@ -1278,6 +1353,7 @@ public class TorrentEngine {
 
         @Override
         public void onTorrentLoaded(@NonNull String id) {
+            priorityChanges.onNext(true);
             if (checkPauseTorrents()) {
                 disposables.add(Completable.fromRunnable(() -> {
                             if (!isRunning())
@@ -1292,14 +1368,26 @@ public class TorrentEngine {
         }
 
         @Override
+        public void onTorrentRemoved(@NonNull String id) {
+            priorities.set(List.of(id), 0);
+        }
+
+        @Override
         public void onTorrentFinished(@NonNull String id) {
             disposables.add(repo.getTorrentByIdSingle(id)
                     .subscribeOn(Schedulers.io())
                     .filter(Objects::nonNull)
                     .subscribe((torrent) -> {
                                 notifier.makeTorrentFinishedNotify(torrent);
-                                if (torrent.visibility != Torrent.VISIBILITY_HIDDEN)
+                                boolean isFirstTime = torrent.visibility != Torrent.VISIBILITY_HIDDEN;
+                                if (isFirstTime)
                                     markAsHiddenSync(torrent);
+
+                                if (isFirstTime && pref.removeWhenSeeding()) {
+                                    /* The files are kept */
+                                    deleteTorrents(List.of(id), false);
+                                    return;
+                                }
 
                                 if (pref.moveAfterDownload()) {
                                     String curPath = torrent.downloadPath.toString();
@@ -1445,12 +1533,7 @@ public class TorrentEngine {
     private void handleSettingsChanged(String key) {
         boolean reschedule = false;
 
-        if (key.equals(appContext.getString(R.string.pref_key_unmetered_connections_only)) ||
-                key.equals(appContext.getString(R.string.pref_key_enable_roaming))) {
-            reschedule = true;
-            switchConnectionReceiver();
-
-        } else if (key.equals(appContext.getString(R.string.pref_key_download_and_upload_only_when_charging)) ||
+        if (key.equals(appContext.getString(R.string.pref_key_download_and_upload_only_when_charging)) ||
                 key.equals(appContext.getString(R.string.pref_key_battery_control))) {
             reschedule = true;
             switchPowerReceiver();
@@ -1477,9 +1560,11 @@ public class TorrentEngine {
 
         } else if (key.equals(appContext.getString(R.string.pref_key_max_connections_per_torrent))) {
             session.setMaxConnectionsPerTorrent(pref.maxConnectionsPerTorrent());
+            priorityChanges.onNext(true);
 
         } else if (key.equals(appContext.getString(R.string.pref_key_max_uploads_per_torrent))) {
             session.setMaxUploadsPerTorrent(pref.maxUploadsPerTorrent());
+            priorityChanges.onNext(true);
 
         } else if (key.equals(appContext.getString(R.string.pref_key_max_active_downloads))) {
             SessionSettings s = session.getSettings();
@@ -1521,14 +1606,13 @@ public class TorrentEngine {
             s.natPmpEnabled = pref.enableNatPmp();
             session.setSettings(s);
 
-        } else if (key.equals(appContext.getString(R.string.pref_key_enc_in_connections_mode))) {
+        } else if (key.equals(appContext.getString(R.string.pref_key_require_encryption))) {
             SessionSettings s = session.getSettings();
-            s.encryptModeIncoming = getEncryptInConnectionsMode();
-            session.setSettings(s);
-
-        } else if (key.equals(appContext.getString(R.string.pref_key_enc_out_connections_mode))) {
-            SessionSettings s = session.getSettings();
-            s.encryptModeOutcoming = getEncryptOutConnectionsMode();
+            var mode = pref.requireEncryption()
+                    ? SessionSettings.EncryptMode.FORCED
+                    : SessionSettings.EncryptMode.ENABLED;
+            s.encryptModeIncoming = mode;
+            s.encryptModeOutcoming = mode;
             session.setSettings(s);
 
         } else if (key.equals(appContext.getString(R.string.pref_key_use_random_port))) {
@@ -1558,10 +1642,6 @@ public class TorrentEngine {
             if (pref.applyProxy()) {
                 pref.applyProxy(false);
                 setProxy();
-                Toast.makeText(appContext,
-                                R.string.proxy_settings_applied,
-                                Toast.LENGTH_SHORT)
-                        .show();
             }
 
         } else if (key.equals(appContext.getString(R.string.pref_key_auto_manage))) {

@@ -38,6 +38,7 @@ import org.libtorrent4j.PieceIndexBitfield;
 import org.libtorrent4j.SessionHandle;
 import org.libtorrent4j.SessionManager;
 import org.libtorrent4j.TorrentFlags;
+import org.libtorrent4j.TcpEndpoint;
 import org.libtorrent4j.TorrentHandle;
 import org.libtorrent4j.TorrentInfo;
 import org.libtorrent4j.TorrentStatus;
@@ -58,6 +59,7 @@ import org.libtorrent4j.swig.announce_entry;
 import org.libtorrent4j.swig.byte_vector;
 import org.libtorrent4j.swig.libtorrent;
 import org.libtorrent4j.swig.libtorrent_errors;
+import org.libtorrent4j.swig.peer_info;
 import org.libtorrent4j.swig.peer_info_vector;
 import org.libtorrent4j.swig.torrent_handle;
 import org.proninyaroslav.libretorrent.core.exception.DecodeException;
@@ -76,15 +78,21 @@ import org.proninyaroslav.libretorrent.core.model.stream.TorrentStream;
 import org.proninyaroslav.libretorrent.core.storage.TorrentRepository;
 import org.proninyaroslav.libretorrent.core.system.FileSystemFacade;
 
+import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -125,7 +133,11 @@ class TorrentDownloadImpl implements TorrentDownload {
             AlertType.TORRENT_CHECKED.swig(),
     };
 
+    private static final ExecutorService RESUME_WRITER = Executors.newSingleThreadExecutor(
+            (r) -> new Thread(r, "ResumeDataWriter"));
+
     private final SessionManager sessionManager;
+    private final FastReconnect fastReconnect;
     private final TorrentHandle th;
     private final String id;
     private final TorrentRepository repo;
@@ -135,16 +147,29 @@ class TorrentDownloadImpl implements TorrentDownload {
     private final Uri partsFile;
     private long lastSaveResumeTime;
     private final AtomicReference<String> name;
+    /* Set when only some of the files may be deleted */
+    private volatile Map<String, File> filesToDelete;
+    private volatile File saveDir;
     private final TorrentCriticalWork criticalWork = new TorrentCriticalWork();
     private boolean autoManaged;
     private boolean stopRequested = false;
+    private static final int MAX_KNOWN_PEERS = 100;
+
+    private record KnownPeer(String ip, int port) {
+    }
+
+    private final Set<KnownPeer> knownPeers = new LinkedHashSet<>();
     private boolean stopped = false;
     private Completable stopEvent;
     private boolean resumeDataRejected;
     private boolean hasMissingFiles;
+    private boolean wasFinished;
     private boolean hasFirstLastPiecePriority;
+    /* Cached, because reading it from the engine blocks. Null if unknown */
+    private volatile Priority[] filePriorities;
 
     public TorrentDownloadImpl(SessionManager sessionManager,
+                               FastReconnect fastReconnect,
                                TorrentRepository repo,
                                FileSystemFacade fs,
                                final Queue<TorrentEngineListener> listeners,
@@ -155,6 +180,7 @@ class TorrentDownloadImpl implements TorrentDownload {
         this.repo = repo;
         this.fs = fs;
         this.sessionManager = sessionManager;
+        this.fastReconnect = fastReconnect;
         this.autoManaged = autoManaged;
         this.listeners = listeners;
         this.th = handle;
@@ -192,7 +218,8 @@ class TorrentDownloadImpl implements TorrentDownload {
         return !th.isValid() || stopped;
     }
 
-    private boolean hasMetadata() {
+    @Override
+    public boolean hasMetadata() {
         var ti = th.torrentFile();
         return !operationNotAllowed() && ti != null && ti.numFiles() > 0;
     }
@@ -215,6 +242,7 @@ class TorrentDownloadImpl implements TorrentDownload {
             switch (type) {
                 case STATE_CHANGED:
                     StateChangedAlert a = ((StateChangedAlert) alert);
+                    handleStateChanged(a.getState());
                     notifyListeners((listener) ->
                             listener.onTorrentStateChanged(id,
                                     stateToStateCode(a.getPrevState()),
@@ -252,6 +280,7 @@ class TorrentDownloadImpl implements TorrentDownload {
                             listener.onPieceFinished(id, piece));
                     break;
                 case METADATA_RECEIVED:
+                    filePriorities = null;
                     handleMetadata((MetadataReceivedAlert) alert);
                     // If first/last piece priority was specified when adding this torrent,
                     // we should apply it now that we have metadata.
@@ -270,6 +299,24 @@ class TorrentDownloadImpl implements TorrentDownload {
                     checkError(alert);
                     break;
             }
+        }
+    }
+
+    /*
+     * A finished torrent has something to download again: a file was damaged,
+     * or one that was skipped is wanted now. Its peers are gone by then
+     */
+
+    private void handleStateChanged(TorrentStatus.State state) {
+        if (state == TorrentStatus.State.FINISHED || state == TorrentStatus.State.SEEDING) {
+            wasFinished = true;
+        } else if (state == TorrentStatus.State.DOWNLOADING && wasFinished) {
+            wasFinished = false;
+            RESUME_WRITER.execute(() -> {
+                if (!operationNotAllowed() && !th.status().isFinished()) {
+                    reconnect();
+                }
+            });
         }
     }
 
@@ -425,6 +472,11 @@ class TorrentDownloadImpl implements TorrentDownload {
             }
         }
 
+        if (err[0] == null && autoManaged) {
+            /* Magnets skip the queue until it is known what to download */
+            th.setFlags(TorrentFlags.AUTO_MANAGED);
+        }
+
         notifyListeners((listener) ->
                 listener.onTorrentMetadataLoaded(id, err[0]));
     }
@@ -443,6 +495,12 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     private void torrentRemoved() {
+        var files = filesToDelete;
+        if (files != null) {
+            var torrentDir = saveDir;
+            RESUME_WRITER.execute(() -> DownloadedFiles.delete(files, torrentDir));
+        }
+
         notifyListeners((listener) ->
                 listener.onTorrentRemoved(id));
 
@@ -500,14 +558,38 @@ class TorrentDownloadImpl implements TorrentDownload {
 
     private void serializeResumeData(SaveResumeDataAlert alert) {
         try {
-            byte_vector data = libtorrent.write_resume_data(alert.params().swig()).bencode();
-            repo.addFastResume(new FastResume(id, Vectors.byte_vector2bytes(data)));
-
+            /*
+             * The alert is only valid during this call, but this copy stays. Everything else is slow:
+             * the library hands over the data byte by byte
+             */
+            var entry = libtorrent.write_resume_data(alert.params().swig());
+            RESUME_WRITER.execute(() -> {
+                try {
+                    byte[] data = Vectors.byte_vector2bytes(entry.bencode());
+                    repo.addFastResume(new FastResume(id, data));
+                } catch (Throwable e) {
+                    /* For example, the torrent was deleted in the meantime */
+                    Log.w(TAG, "Unable to save resume data of " + id, e);
+                } finally {
+                    criticalWork.setSaveResume(false);
+                }
+            });
         } catch (Throwable e) {
             Log.e(TAG, Log.getStackTraceString(e));
-
-        } finally {
             criticalWork.setSaveResume(false);
+        }
+    }
+
+    /*
+     * Waits until all resume data is written to the database
+     */
+
+    public static void flushResumeData() {
+        try {
+            RESUME_WRITER.submit(() -> {
+            }).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Log.w(TAG, "Resume data was not saved in time", e);
         }
     }
 
@@ -624,7 +706,7 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (operationNotAllowed())
             return;
 
-        th.unsetFlags(TorrentFlags.AUTO_MANAGED);
+        th.unsetFlags(TorrentFlags.AUTO_MANAGED.or_(TorrentFlags.STOP_WHEN_READY));
         th.pause();
         saveResumeData(true);
     }
@@ -633,11 +715,8 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (operationNotAllowed())
             return;
 
-        if (hasMissingFiles) {
-            hasMissingFiles = false;
-            forceRecheck();
-        }
-
+        fastReconnect.start();
+        th.unsetFlags(TorrentFlags.STOP_WHEN_READY);
         if (autoManaged)
             th.setFlags(TorrentFlags.AUTO_MANAGED);
         else
@@ -704,6 +783,7 @@ class TorrentDownloadImpl implements TorrentDownload {
             return;
 
         th.prioritizeFiles(p);
+        filePriorities = priorities.clone();
 
         // Restore first/last piece first option if necessary
         if (hasFirstLastPiecePriority) {
@@ -749,6 +829,23 @@ class TorrentDownloadImpl implements TorrentDownload {
             else
                 sessionManager.remove(th, SessionHandle.DELETE_PARTFILE);
         }
+    }
+
+    @Override
+    public void removeWithFiles(@NonNull Map<String, File> files) {
+        filesToDelete = files;
+        saveDir = operationNotAllowed() ? null : new File(th.savePath());
+        remove(false);
+    }
+
+    @NonNull
+    @Override
+    public Map<String, File> getFiles() {
+        if (operationNotAllowed()) {
+            return Collections.emptyMap();
+        }
+        var ti = th.torrentFile();
+        return ti == null ? Collections.emptyMap() : DownloadedFiles.list(ti.files(), th.savePath());
     }
 
     @Override
@@ -829,7 +926,72 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (operationNotAllowed())
             return;
 
-        th.forceReannounce();
+        /* Trackers with a minimum announce interval are asked as soon as it allows */
+        /* One by one: the library ignores the request for all trackers at once */
+        int trackers = (int) th.swig().trackers().size();
+        for (int i = 0; i < trackers; i++) {
+            th.forceReannounce(0, i);
+        }
+        th.forceDHTAnnounce();
+    }
+
+    @Override
+    public void rememberPeers() {
+        if (operationNotAllowed()) {
+            return;
+        }
+        var peers = new peer_info_vector();
+        th.swig().get_peer_info(peers);
+        synchronized (knownPeers) {
+            for (int i = 0; i < peers.size() && i < MAX_KNOWN_PEERS; i++) {
+                var peer = peers.get(i);
+                /* The port of an incoming connection isn't the one to connect to */
+                if (peer.getFlags().and_(peer_info.local_connection).non_zero()) {
+                    var endpoint = peer.remote_endpoint();
+                    knownPeers.add(new KnownPeer(endpoint.address().to_string(), endpoint.port()));
+                }
+            }
+            /* Forget the oldest ones */
+            var it = knownPeers.iterator();
+            while (knownPeers.size() > MAX_KNOWN_PEERS && it.hasNext()) {
+                it.next();
+                it.remove();
+            }
+        }
+    }
+
+    @Override
+    public void reconnect() {
+        if (operationNotAllowed() || th.getFlags().and_(TorrentFlags.PAUSED).non_zero()) {
+            return;
+        }
+        fastReconnect.start();
+        List<KnownPeer> peers;
+        synchronized (knownPeers) {
+            peers = new ArrayList<>(knownPeers);
+        }
+        for (var peer : peers) {
+            var endpoint = new TcpEndpoint(peer.ip(), peer.port()).swig();
+            /*
+             * The engine gives up on a peer after 3 failed attempts, for example while Wi-Fi was off.
+             * Each time a tracker names the peer, one failure is forgiven, so name it 3 times.
+             */
+            for (int i = 0; i < 3; i++) {
+                th.swig().connect_peer(endpoint, peer_info.tracker);
+            }
+        }
+        var status = th.status().swig();
+        if (status.getHas_metadata() && status.getNum_peers() == 0
+                && status.getConnect_candidates() == 0 && status.getList_peers() > 0) {
+            /*
+             * After a torrent was finished, the engine takes all known peers for useless,
+             * even if there is something to download again. It only looks at them again when a new
+             * one is added. So add one that leads nowhere: this device, on an unused port
+             * (it refuses ports below 1024, and the app itself listens on 10000 or higher)
+             */
+            th.swig().connect_peer(new TcpEndpoint("127.0.0.1", 9999).swig(), peer_info.tracker);
+        }
+        requestTrackerAnnounce();
     }
 
     @Override
@@ -1185,7 +1347,59 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (operationNotAllowed())
             return;
 
+        hasMissingFiles = false;
+        var flags = th.getFlags();
+        int position = th.queuePosition();
         th.forceRecheck();
+        if (position >= 0) {
+            /* The engine puts it to the end of the queue */
+            th.queuePositionSet(position);
+        }
+        if (flags.and_(TorrentFlags.PAUSED).non_zero() && !flags.and_(TorrentFlags.AUTO_MANAGED).non_zero()) {
+            /*
+             * A paused torrent is never checked, it would show "Checking" forever. So let the engine
+             * check it as usual and pause it again by itself as soon as it is done
+             */
+            th.setFlags(TorrentFlags.STOP_WHEN_READY.or_(TorrentFlags.AUTO_MANAGED));
+        }
+    }
+
+    @Override
+    public int getQueuePosition() {
+        return operationNotAllowed() ? -1 : th.queuePosition();
+    }
+
+    @Override
+    public void setQueuePosition(int position) {
+        if (!operationNotAllowed()) {
+            th.queuePositionSet(position);
+        }
+    }
+
+    @Override
+    public long getArrivedBytes() {
+        return operationNotAllowed() ? 0 : th.status().totalPayloadDownload();
+    }
+
+    @Override
+    public void renewConnections() {
+        if (operationNotAllowed()) {
+            return;
+        }
+        var flags = th.getFlags();
+        if (flags.and_(TorrentFlags.PAUSED).non_zero() || th.status().state() == TorrentStatus.State.CHECKING_FILES) {
+            return;
+        }
+        rememberPeers();
+        boolean managed = flags.and_(TorrentFlags.AUTO_MANAGED).non_zero();
+        /* Otherwise the queue could start another torrent in between */
+        th.unsetFlags(TorrentFlags.AUTO_MANAGED);
+        th.pause();
+        th.resume();
+        if (managed) {
+            th.setFlags(TorrentFlags.AUTO_MANAGED);
+        }
+        reconnect();
     }
 
     @Override
@@ -1541,7 +1755,14 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (operationNotAllowed())
             return new Priority[0];
 
-        return PriorityConverter.convert(th.filePriorities());
+        Priority[] p = filePriorities;
+        if (p == null) {
+            p = PriorityConverter.convert(th.filePriorities());
+            if (p.length > 0) {
+                filePriorities = p;
+            }
+        }
+        return p;
     }
 
     @Override
@@ -1550,14 +1771,14 @@ class TorrentDownloadImpl implements TorrentDownload {
             return null;
         }
 
-        final long alertListenTimeout = 1000; /* ms */
+        final long alertListenTimeout = 10000; /* ms */
         final AtomicReference<byte[]> data = new AtomicReference<>();
         final CountDownLatch signal = new CountDownLatch(1);
 
         AlertListener listener = new AlertListener() {
             @Override
             public int[] types() {
-                return new int[]{AlertType.SAVE_RESUME_DATA.swig()};
+                return new int[]{AlertType.SAVE_RESUME_DATA.swig(), AlertType.SAVE_RESUME_DATA_FAILED.swig()};
             }
 
             @Override
@@ -1573,10 +1794,10 @@ class TorrentDownloadImpl implements TorrentDownload {
                                 ((SaveResumeDataAlert) alert).params().swig()
                         );
                         data.set(Vectors.byte_vector2bytes(bytes));
-                    } catch (Throwable e) {
-                        Log.e(TAG, "Error building torrent data", e);
-                    } finally {
                         signal.countDown();
+                    } catch (Throwable e) {
+                        /* A regular save without the torrent's metadata. Keep waiting for ours */
+                        Log.w(TAG, "No metadata in this resume data: " + e.getMessage());
                     }
                 }
                 if (type.equals(AlertType.SAVE_RESUME_DATA_FAILED)) {

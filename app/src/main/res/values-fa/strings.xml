@@ -419,11 +419,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">شروع خودکار</string>
     <string name="pref_autostart_summary">اجرای برنامه بعد از آغاز دستگاه</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">فقط اتصال‌های بدون محدودیت حجم</string>
-    <string name="pref_umnetered_connections_only_summary">تنها از اتصال‌های بدون محدودیت حجم بارگیری کن ( برای مثال، وای‌فای یا اترنت)</string>
-    <string name="pref_enable_roaming_title">فعال‌کردن رومینگ</string>
-    <string name="pref_enable_roaming_summary">تنها زمانی بارگیری کن که دستگاه رومینگ نمی‌کند</string>
     <string name="pref_power_management_category">مدیریت نیرو</string>
     <string name="pref_keep_alive_title">فعال نگه‌داشتن</string>
     <string name="pref_keep_alive_summary">اگر فعال شود، برنامه در پس‌زمینه در حالت اجرا باقی خواهد ماند. حالت بستن هنگامی که بارگیری‌ها کامل شوند، هنوز هم اجرا خواهد شد</string>
@@ -507,10 +502,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">۶ ساعت</string>
     <string name="pref_feed_refresh_intervals_entries_5">۱۲ ساعت</string>
     <string name="pref_feed_refresh_intervals_entries_6">۱ روز</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">تنها اتصال‌های بدون محدودیت حجم</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">تنها از راه اتصال‌های بدون محدودیت حجم (برای مثال، وای‌فای یا اترنت) نوسازی کن</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">فعال‌کردن رومینگ</string>
     <string name="pref_feed_keep_items_time_title">موارد را نگه‌دار</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">۱ روز</string>
@@ -533,9 +524,6 @@
     <string name="pref_streaming_port">پورت</string>
     <string name="pref_streaming_error">پورت یا نام میزبان انتخابی برای پخش آنلاین مشغول یا نادرست است. لطفا آن را درست کنید</string>
     <!-- About dialog -->
-    <string name="about_title">درباره LibreTorrent</string>
-    <string name="about_description">اطلاعات بیشتر و همچنین برای کمک به پروژه: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent یک کارخواه آزاد بر اساس libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt; برای اندروید بالای 4 است LibreTorrent یک نرم‌افزار آزاد،منتشر شده تحت شرایط &lt;a href=http://www.gnu.org/copyleft/gpl.html&gt;پروانه عمومی همگانی گنو نگارش 3 (GPLv3)&lt;/a&gt; است</string>
-    <string name="about_changelog">گزارش دگرگونی</string>
     <string name="error_open_torrent">ناتوان در بازکردن تورنت</string>
     <string name="manage_all_files_warning_dialog_title">هشدار</string>
     <string name="manage_all_files_warning_dialog_description">در صورتیکه می‌خواهید تورنت‌ها را در پوشه‌هایی غیر از \'دانلودها\' و یا مشابه آن ذخیره کنید، از LibreTorrent نسخه گوگل پلی استفاده نکنید.

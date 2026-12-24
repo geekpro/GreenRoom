@@ -49,11 +49,6 @@ public class NotificationReceiver extends BroadcastReceiver
         switch (action) {
             /* Send action to the already running service */
             case NOTIFY_ACTION_SHUTDOWN_APP:
-                mainIntent = new Intent(context.getApplicationContext(), MainActivity.class);
-                mainIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                mainIntent.setAction(NOTIFY_ACTION_SHUTDOWN_APP);
-                context.startActivity(mainIntent);
-
                 serviceIntent = new Intent(context.getApplicationContext(), TorrentService.class);
                 serviceIntent.setAction(NOTIFY_ACTION_SHUTDOWN_APP);
                 Utils.startServiceBackground(context, serviceIntent);

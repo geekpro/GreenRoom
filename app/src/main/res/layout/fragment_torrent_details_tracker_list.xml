@@ -6,10 +6,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <include
+        android:id="@+id/selection"
+        layout="@layout/selection_row"
+        android:layout_width="match_parent"
+        android:layout_height="48dp" />
+
     <org.proninyaroslav.libretorrent.ui.customviews.EmptyRecyclerView
         android:id="@+id/tracker_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/selection_row"
         android:paddingVertical="8dp"
         android:clipToPadding="false"
         android:paddingHorizontal="4dp"

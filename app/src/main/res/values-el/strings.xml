@@ -424,11 +424,6 @@
     <!-- Behavior settings -->
     <string name="pref_autostart_title">Αυτόματη εκκίνηση</string>
     <string name="pref_autostart_summary">Εκτέλεση της εφαρμογής κατά την εκκίνηση της συσκευής.</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_umnetered_connections_only_title">Μόνο μη περιορισμένες συνδέσεις</string>
-    <string name="pref_umnetered_connections_only_summary">Χρήση μόνο συνδέσεων χωρίς όριο (για παράδειγμα Wi-Fi ή Ethernet).</string>
-    <string name="pref_enable_roaming_title">Περιαγωγή</string>
-    <string name="pref_enable_roaming_summary">Λήψη μόνο εάν η συσκευή δεν είναι σε περιαγωγή.</string>
     <string name="pref_power_management_category">Διαχείριση ενέργειας</string>
     <string name="pref_keep_alive_title">Εργασία στο παρασκήνιο</string>
     <string name="pref_keep_alive_summary">Αφήνει την εφαρμογή να εκτελείται στο παρασκήνιο. (Εξακολουθεί να τηρείται το κλείσιμο της εφαρμογής όταν ολοκληρωθούν όλες οι λήψεις.)</string>
@@ -512,10 +507,6 @@
     <string name="pref_feed_refresh_intervals_entries_4">6 ώρες</string>
     <string name="pref_feed_refresh_intervals_entries_5">12 ώρες</string>
     <string name="pref_feed_refresh_intervals_entries_6">1 ημέρα</string>
-    <!-- A synonym for word "unmetered" - unlimited-->
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Μόνο μη περιορισμένες συνδέσεις</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_summary">Ανανέωση μόνο σε συνδέσεις χωρίς όριο (για παράδειγμα Wi-Fi ή Ethernet).</string>
-    <string name="pref_feed_auto_refresh_enable_roaming_title">Περιαγωγή</string>
     <string name="pref_feed_keep_items_time_title">Κρατήστε άρθρα</string>
     <!-- pref_feed_keep_items_time_entries -->
     <string name="pref_feed_keep_items_time_entries_0">1 ημέρα</string>
@@ -538,9 +529,6 @@
     <string name="pref_streaming_port">Θύρα</string>
     <string name="pref_streaming_error">Επιλέξτε μια θύρα ή όνομα κεντρικού υπολογιστή για ροή που δεν είναι απασχολημένη ή λανθασμένη.</string>
     <!-- About dialog -->
-    <string name="about_title">Σχετικά</string>
-    <string name="about_description">Περισσότερες πληροφορίες και πώς να βοηθήσετε το έργο: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; Το LibreTorrent είναι μια ελεύθερη copyleft (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) εφαρμογή torrent για Android 4+, βασισμένο στη libtorrent βιβλιοθήκη (πακέτο για Java: &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;).&lt;br&gt;&lt;br&gt;</string>
-    <string name="about_changelog">Αρχείο αλλαγών</string>
     <string name="pref_watch_dir_delete_file_title">Διαγραφή αρχείου .torrent μετά την προσθήκη</string>
     <string name="pref_default_trackers_list_summary">Λίστα ιχνηλατών που χρησιμοποιείται στις εξής περιπτώσεις:
 \n1. Όταν προστίθεται torrent, η προεπιλεγμένη λίστα προστίθεται αυτόματα στη λίστα του torrent.

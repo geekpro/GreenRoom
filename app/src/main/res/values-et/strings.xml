@@ -151,7 +151,6 @@
     <string name="pref_feed_refresh_interval_title">Värskenduse intervall</string>
     <string name="pref_proxy_password_title">Parool</string>
     <string name="pref_feed_keep_items_time_entries_1">2 päeva</string>
-    <string name="about_title">Teave</string>
     <string name="pref_feed_keep_items_time_entries_0">1 päev</string>
     <string name="add_link">Lisa link</string>
     <string name="drawer_date_added">Lisamise kuupäev</string>
@@ -310,8 +309,6 @@
     <string name="pref_show_nat_errors">Kuva NAT\'i vead</string>
     <string name="file_priority_normal">Tavaline</string>
     <string name="pref_foreground_notify_sorting_entries_5">Suurus (suuremad ennem)</string>
-    <string name="about_changelog">Muudatuste teave</string>
-    <string name="about_description">Rohkem infot kuidas aidata projektiga: &lt;a href=https://gitlab.com/proninyaroslav/libretorrent&gt;https://gitlab.com/proninyaroslav/libretorrent&lt;/a&gt;&lt;br&gt;&lt;br&gt; LibreTorrent is a copylefted libre (&lt;a href=https://www.gnu.org/copyleft/gpl.html&gt;GPLv3+&lt;/a&gt;) torrent client for Android 4+, based on the libtorrent (Java wrapper &lt;a href=https://github.com/aldenml/libtorrent4j&gt;libtorrent4j&lt;/a&gt;) lib.&lt;br&gt;&lt;br&gt;</string>
     <string name="magnet_more_about_bep53">Rohkem infot siin https://www.bittorrent.org/beps/bep_0053.html</string>
     <string name="pref_led_indicator_color_notify_title">LED indikaatori värv</string>
     <string name="pref_port_range_title">Portide vahemik</string>
@@ -441,8 +438,6 @@
     <string name="pref_foreground_notify_sorting_entries_7">Progress (suurim esmalt)</string>
     <string name="pref_foreground_notify_sorting_entries_9">ETA (suurim esmalt)</string>
     <string name="pref_autostart_title">Automaatkäivitus</string>
-    <string name="pref_umnetered_connections_only_title">Ainult ühendustega, millel pole andmemahu piirangut</string>
-    <string name="pref_enable_roaming_title">Rändlus</string>
     <string name="pref_keep_alive_title">Hoia töötamas</string>
     <string name="pref_battery_control_title">Akukasutuse sätted</string>
     <string name="pref_custom_battery_control_summary">Määra aku %%, millal pausitaks allalaadimised. (Ignoreerib tavasätte %1$d%%.)</string>
@@ -465,8 +460,6 @@
     <string name="pref_foreground_notify_sorting_entries_6">Progress (väikseim esmalt)</string>
     <string name="pref_foreground_notify_status_filter_entries_3">Allalaetakse metadatat…</string>
     <string name="pref_foreground_notify_combined_pause_button_summary">Ühendab kokku kaks nuppu: pausi kõik ja jätka kõigega. Nupp toimib kui lüliti. Hoiatus: nuppu olekut ei muuda, kui käsitsi kasutada torrentil pausi/ jätka.</string>
-    <string name="pref_umnetered_connections_only_summary">Kasutage ainult ilma kvoodita ühendusi (nt Wi-Fi või Ethernet).</string>
-    <string name="pref_enable_roaming_summary">Allalaadimine ainult siis, kui seade pole rändluses.</string>
     <string name="pref_shutdown_downloads_complete_summary">Sulgeb äpi täielikult, kui kõik on allalaetud.</string>
     <string name="pref_cpu_do_not_sleep_summary">Kasuta, kui allalaadimise kiirus langeb pärast ekraanikuva sulgumist. (Suurendab aku kasutust.)</string>
     <string name="pref_custom_battery_control_title">Valikuline akutaseme %</string>
@@ -482,7 +475,6 @@
     <string name="pref_enc_mode_entries_1">Nõua</string>
     <string name="pref_enc_mode_entries_2">Väljas</string>
     <string name="pref_enable_lsd_summary">Mõeldud toetama local discover\'it, eesmärgiga vähendada liiklust.</string>
-    <string name="pref_feed_auto_refresh_unmetered_connections_only_title">Ainult mahupiiranguteta ühendustega</string>
     <string name="pref_proxy_type_entries_2">SOCKS5</string>
     <string name="pref_proxy_type_entries_3">HTTP</string>
     <string name="pref_proxy_port_title">Port</string>
