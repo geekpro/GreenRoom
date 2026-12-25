@@ -1,6 +1,6 @@
 /*
+ * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
  * Copyright (C) 2026 GreenRoom contributors
- * Based on LibreTorrent, Copyright (C) 2016-2026 Yaroslav Pronin <proninyaroslav@mail.ru>
  *
  * This file is part of GreenRoom, a modified version of LibreTorrent.
  *
@@ -36,6 +36,7 @@ import androidx.annotation.StringRes;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceGroup;
 import androidx.preference.TwoStatePreference;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -86,6 +87,7 @@ public class SettingsFragment extends CustomPreferenceFragment {
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         setPreferencesFromResource(R.xml.settings, rootKey);
 
+        showWholeTitles(getPreferenceScreen());
         bindSpeedLimit(R.string.pref_key_max_download_speed,
                 pref.maxDownloadSpeedLimit(), pref::maxDownloadSpeedLimit);
         bindSpeedLimit(R.string.pref_key_max_upload_speed,
@@ -151,6 +153,20 @@ public class SettingsFragment extends CustomPreferenceFragment {
             throw new IllegalStateException("No preference " + getString(key));
         }
         return preference;
+    }
+
+    /*
+     * In two lines on a small screen instead of cutting them off
+     */
+
+    private static void showWholeTitles(PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            var preference = group.getPreference(i);
+            preference.setSingleLineTitle(false);
+            if (preference instanceof PreferenceGroup g) {
+                showWholeTitles(g);
+            }
+        }
     }
 
     private void showPort(int port) {

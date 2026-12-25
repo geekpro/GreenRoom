@@ -1,5 +1,6 @@
 /*
- * Copyright (C) 2016-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2019-2025 Yaroslav Pronin <proninyaroslav@mail.ru>
+ * Copyright (C) 2026 GreenRoom contributors
  *
  * This file is part of LibreTorrent.
  *

@@ -52,6 +52,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.slidingpanelayout.widget.SlidingPaneLayout;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.proninyaroslav.libretorrent.MainActivity;
@@ -92,8 +93,6 @@ public class HomeFragment extends AbstractListDetailFragment {
     private static final String TAG = HomeFragment.class.getSimpleName();
 
     private static final String TAG_TORRENT_LIST_STATE = "torrent_list_state";
-    /* The details fit beside the list from this width on, in dp */
-    private static final int MIN_INFO_PANE_SCREEN = 680;
     private static final int MIN_LIST_WIDTH = 380;
     private static final int PANE_ANIMATION_TIME = 200; /* ms */
     private static final String KEY_FILE_MANAGER_DIALOG_REQUEST = TAG + "_file_manager_dialog";
@@ -250,7 +249,10 @@ public class HomeFragment extends AbstractListDetailFragment {
 
     private void initInfoPane() {
         var slidingPane = getSlidingPaneLayout();
-        slidingPane.setLockMode(SlidingPaneLayout.LOCK_MODE_LOCKED);
+        slidingPane.setLockMode(isWideScreen()
+                ? SlidingPaneLayout.LOCK_MODE_LOCKED
+                /* A swipe to the right closes the details, but no swipe opens them */
+                : SlidingPaneLayout.LOCK_MODE_LOCKED_CLOSED);
         detailsPane = slidingPane.getChildAt(1);
 
         if (isWideScreen()) {
@@ -262,16 +264,30 @@ public class HomeFragment extends AbstractListDetailFragment {
             showInfoPane(isInfoPaneShown() || PreferenceManager.getDefaultSharedPreferences(activity)
                     .getBoolean(getString(R.string.pref_key_info_pane), false), false);
         } else {
-            viewModel.setInfoPane(slidingPane.isOpen());
+            /*
+             * Closed at the start. Don't ask the layout: before it is on the screen it always says open.
+             * What the view model remembers is applied in onViewStateRestored()
+             */
+            viewModel.setInfoPane(isInfoPaneShown());
+            /*
+             * With a background of its own the layout also takes the list away at the start, when
+             * the details are open after the screen was turned
+             */
+            detailsPane.setBackgroundColor(MaterialColors.getColor(detailsPane, android.R.attr.colorBackground));
             slidingPane.addPanelSlideListener(new SlidingPaneLayout.SimplePanelSlideListener() {
                 @Override
                 public void onPanelOpened(@NonNull View panel) {
                     viewModel.setInfoPane(true);
+                    /* Taps and screen readers can't reach the covered list. The layout shows it again itself */
+                    slidingPane.getChildAt(0).setVisibility(View.INVISIBLE);
                 }
 
                 @Override
                 public void onPanelClosed(@NonNull View panel) {
+                    /* Also after a swipe */
+                    slidingPane.getChildAt(0).setVisibility(View.VISIBLE);
                     viewModel.setInfoPane(false);
+                    markOpenTorrent();
                 }
             });
         }
@@ -291,7 +307,7 @@ public class HomeFragment extends AbstractListDetailFragment {
     }
 
     private boolean isWideScreen() {
-        return getResources().getConfiguration().screenWidthDp >= MIN_INFO_PANE_SCREEN;
+        return !Utils.isNarrowWindow(activity);
     }
 
     private boolean isInfoPaneShown() {
@@ -303,10 +319,12 @@ public class HomeFragment extends AbstractListDetailFragment {
      */
 
     private void setInfoPane(boolean shown) {
-        PreferenceManager.getDefaultSharedPreferences(activity)
-                .edit()
-                .putBoolean(getString(R.string.pref_key_info_pane), shown)
-                .apply();
+        if (isWideScreen()) {
+            PreferenceManager.getDefaultSharedPreferences(activity)
+                    .edit()
+                    .putBoolean(getString(R.string.pref_key_info_pane), shown)
+                    .apply();
+        }
         showInfoPane(shown, true);
         if (shown && getOpenTorrentId() == null && !adapter.getCurrentList().isEmpty()) {
             openTorrentDetails(adapter.getCurrentList().get(0).torrentId);
@@ -316,6 +334,7 @@ public class HomeFragment extends AbstractListDetailFragment {
 
     private void showInfoPane(boolean shown, boolean animate) {
         if (!isWideScreen()) {
+            viewModel.setInfoPane(shown);
             if (shown) {
                 getSlidingPaneLayout().open();
             } else {
@@ -518,6 +537,10 @@ public class HomeFragment extends AbstractListDetailFragment {
 
         if (savedInstanceState != null) {
             torrentListState = savedInstanceState.getParcelable(TAG_TORRENT_LIST_STATE);
+        }
+        if (!isWideScreen()) {
+            /* The layout has restored its own idea of it, which is wrong after the screen was turned */
+            showInfoPane(isInfoPaneShown(), false);
         }
     }
 

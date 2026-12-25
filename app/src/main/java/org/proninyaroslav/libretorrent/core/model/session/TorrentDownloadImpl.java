@@ -163,6 +163,7 @@ class TorrentDownloadImpl implements TorrentDownload {
     private Completable stopEvent;
     private boolean resumeDataRejected;
     private boolean hasMissingFiles;
+    private volatile boolean recheckAsked;
     private boolean wasFinished;
     private boolean hasFirstLastPiecePriority;
     /* Cached, because reading it from the engine blocks. Null if unknown */
@@ -516,8 +517,14 @@ class TorrentDownloadImpl implements TorrentDownload {
     }
 
     private void handleTorrentChecked() {
-        if (resumeDataRejected && !hasMissingFiles)
+        boolean asked = recheckAsked;
+        recheckAsked = false;
+        if (asked || (resumeDataRejected && !hasMissingFiles))
             saveResumeData(true);
+        if (asked) {
+            /* The engine hung up on all peers for the check and would wait a minute to call them again */
+            reconnect();
+        }
     }
 
     private void handleTorrentFinished() {
@@ -1350,6 +1357,8 @@ class TorrentDownloadImpl implements TorrentDownload {
         hasMissingFiles = false;
         var flags = th.getFlags();
         int position = th.queuePosition();
+        rememberPeers();
+        recheckAsked = true;
         th.forceRecheck();
         if (position >= 0) {
             /* The engine puts it to the end of the queue */

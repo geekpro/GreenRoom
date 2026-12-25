@@ -20,7 +20,9 @@
 package org.proninyaroslav.libretorrent.ui;
 
 import android.content.SharedPreferences;
+import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
@@ -36,6 +38,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import org.proninyaroslav.libretorrent.MainActivity;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
+import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.ui.home.HomeViewModel;
 
 import java.util.List;
@@ -48,6 +51,11 @@ import java.util.Locale;
  */
 
 public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListener {
+    /* About the longest texts there are */
+    private static final String SAMPLE_SPEEDS = "88.8 MB/s | 888 kB/s";
+    private static final String SAMPLE_SPEED = "↓ 88.8 MB/s";
+    private static final float MIN_SPEEDS_SCALE = 0.8f;
+
     private final MainActivity activity;
     private final HomeViewModel viewModel;
     private final SharedPreferences prefs;
@@ -57,6 +65,11 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
     private final MaterialButton delete;
     private final MaterialButton pane;
     private final MaterialButton menu;
+    /* A phone held upright: the details cover the list, and there is little space in the bar */
+    private final boolean isNarrow;
+    private final float speedsTextSize;
+    /* Download above upload, because they don't fit side by side */
+    private boolean isStacked;
     /* The list of torrents is on the screen, and not e.g. the settings */
     private boolean isListShown = true;
     private List<TorrentInfo> torrents = List.of();
@@ -73,6 +86,18 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         pane = activity.findViewById(R.id.bar_pane);
         menu = activity.findViewById(R.id.bar_menu);
         MaterialButton settings = activity.findViewById(R.id.bar_settings);
+        isNarrow = Utils.isNarrowWindow(activity);
+        speedsTextSize = speeds.getTextSize();
+        if (isNarrow) {
+            selectAll.setText(null);
+            selectAll.setContentDescription(activity.getString(R.string.select_all));
+            speeds.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                if (r - l != oldR - oldL) {
+                    /* Not in the middle of the layout */
+                    v.post(() -> fitSpeeds(r - l));
+                }
+            });
+        }
 
         selectAll.setOnClickListener((v) -> {
             viewModel.request(HomeViewModel.Action.SELECT_ALL);
@@ -88,6 +113,7 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         viewModel.getInfoPane().observe(activity, (shown) -> {
             pane.setIconResource(shown ? R.drawable.ic_info_pane_on_24px : R.drawable.ic_info_pane_24px);
             pane.setContentDescription(activity.getString(shown ? R.string.info_pane_hide : R.string.info_pane_show));
+            updateButtons();
         });
         prefs.registerOnSharedPreferenceChangeListener(this);
         updateSpeeds();
@@ -114,7 +140,37 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         updateSpeeds();
     }
 
+    /*
+     * The torrents and their checkboxes can be seen. What can't be seen can't be changed by
+     * accident either.
+     */
+
+    private boolean isListVisible() {
+        return isListShown && !(isNarrow && Boolean.TRUE.equals(viewModel.getInfoPane().getValue()));
+    }
+
+    /*
+     * Smaller text if necessary, and two lines if that isn't enough. It depends only on the space
+     * and not on the current numbers, so nothing changes its size while they count.
+     */
+
+    private void fitSpeeds(int width) {
+        var paint = new TextPaint(speeds.getPaint());
+        paint.setTextSize(speedsTextSize);
+        float size = Math.min(1, width / paint.measureText(SAMPLE_SPEEDS)) * speedsTextSize;
+        float minSize = speedsTextSize * MIN_SPEEDS_SCALE;
+        isStacked = size < minSize;
+        if (isStacked) {
+            size = Math.min(1, width / paint.measureText(SAMPLE_SPEED)) * speedsTextSize;
+            size = Math.min(size, minSize);
+        }
+        speeds.setMaxLines(isStacked ? 2 : 1);
+        speeds.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+        updateSpeeds();
+    }
+
     private void updateButtons() {
+        boolean isListVisible = isListVisible();
         var selection = viewModel.getSelection().getValue();
         int total = selection == null ? 0 : selection.total();
         int checked = selection == null ? 0 : selection.checked();
@@ -127,8 +183,11 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         if (selectAll.getCheckedState() != state) {
             selectAll.setCheckedState(state);
         }
-        selectAll.setEnabled(isListShown && total > 0);
-        delete.setEnabled(isListShown && checked > 0);
+        selectAll.setEnabled(isListVisible && total > 0);
+        if (isNarrow) {
+            selectAll.setVisibility(isListVisible ? View.VISIBLE : View.GONE);
+        }
+        delete.setEnabled(isListVisible && checked > 0);
         pane.setEnabled(isListShown);
     }
 
@@ -146,7 +205,9 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         }
         String down = formatDownload(download);
         String up = formatKilobytes(upload);
-        String text = down + " | " + up + " |";
+        String text = isStacked
+                ? "↓ " + down + "\n↑ " + up
+                : down + " | " + up;
         if (!TextUtils.equals(text, speeds.getText())) {
             speeds.setText(text);
             speeds.setContentDescription(activity.getString(R.string.total_speeds, down, up));
@@ -173,7 +234,7 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         var popup = new PopupMenu(activity, menu, Gravity.END);
         popup.inflate(R.menu.top_bar);
         var ids = viewModel.getCheckedIds();
-        boolean enabled = isListShown && !ids.isEmpty();
+        boolean enabled = isListVisible() && !ids.isEmpty();
         popup.getMenu().setGroupEnabled(R.id.torrent_actions, enabled);
         if (enabled) {
             markPriority(popup, ids);

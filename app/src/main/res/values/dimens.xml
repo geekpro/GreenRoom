@@ -17,5 +17,8 @@
     <dimen name="toolbar_top_margin">24dp</dimen>
     <dimen name="text_filed_max_width">488dp</dimen>
     <dimen name="bottom_bar_padding">80dp</dimen>
+    <!-- A phone held sideways: the button for new torrents gets its own space beside the list,
+         or it would cover the speeds. Higher screens: values-h480dp -->
+    <dimen name="list_end_padding">76dp</dimen>
     <dimen name="list_fab_padding">88dp</dimen>
 </resources>

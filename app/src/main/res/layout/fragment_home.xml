@@ -13,6 +13,7 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:paddingTop="4dp"
+        android:paddingEnd="@dimen/list_end_padding"
         android:paddingBottom="@dimen/list_fab_padding"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical"

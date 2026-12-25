@@ -22,6 +22,7 @@ package org.proninyaroslav.libretorrent.ui.customviews;
 import android.content.Context;
 import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -30,7 +31,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.proninyaroslav.libretorrent.R;
+import org.proninyaroslav.libretorrent.core.utils.Utils;
 
+import java.util.List;
 import java.util.Locale;
 
 /*
@@ -45,6 +48,8 @@ import java.util.Locale;
 public class TorrentStatusLine extends ViewGroup {
     /* About the longest texts there are */
     private static final String SAMPLE_STATUS = "Downloading, 88%, 888.88 GB of 888.88 GB, 8h 88m 88s left, 88 peers";
+    private static final String SAMPLE_STATE = "Downloading, 88%";
+    private static final float MIN_SCALE = 0.8f;
     private static final String SAMPLE_SPEEDS = "↓ 88.8 MB/s   ↑ 888 kB/s";
 
     /* In one line */
@@ -55,6 +60,11 @@ public class TorrentStatusLine extends ViewGroup {
     private final TextView speeds;
     private final int gap;
     private boolean isOneLine;
+    /* Smaller text on a narrow screen, so that nothing is cut off */
+    private final boolean canShrink;
+    private final float textSize;
+    private final float speedSize;
+    private float scale = 1;
 
     public TorrentStatusLine(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -73,6 +83,9 @@ public class TorrentStatusLine extends ViewGroup {
         speeds = makeText(speedStyle, R.id.speeds, 1);
         speeds.setGravity(Gravity.END);
         gap = Math.round(8 * getResources().getDisplayMetrics().density);
+        canShrink = Utils.isNarrowWindow(context);
+        textSize = status.getTextSize();
+        speedSize = speeds.getTextSize();
     }
 
     private TextView makeText(int style, int id, int maxLines) {
@@ -116,9 +129,26 @@ public class TorrentStatusLine extends ViewGroup {
         }
     }
 
+    private void shrink(int width) {
+        float full = (state.getPaint().measureText(SAMPLE_STATE)
+                + speeds.getPaint().measureText(SAMPLE_SPEEDS)) / scale;
+        float newScale = Math.max(MIN_SCALE, Math.min(1, (width - gap) / full));
+        if (Math.abs(newScale - scale) < 0.01f) {
+            return;
+        }
+        scale = newScale;
+        for (var view : List.of(status, state, numbers)) {
+            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize * scale);
+        }
+        speeds.setTextSize(TypedValue.COMPLEX_UNIT_PX, speedSize * scale);
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
+        if (canShrink && width > 0) {
+            shrink(width);
+        }
         isOneLine = status.getPaint().measureText(SAMPLE_STATUS)
                 + speeds.getPaint().measureText(SAMPLE_SPEEDS) + gap <= width;
 

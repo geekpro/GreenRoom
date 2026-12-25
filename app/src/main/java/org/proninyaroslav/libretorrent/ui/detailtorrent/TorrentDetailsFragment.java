@@ -108,6 +108,8 @@ public class TorrentDetailsFragment extends Fragment {
             homeViewModel.setDetailsPage(page);
         }
         binding.viewPager.setCurrentItem(page, false);
+        /* Tabs are only switched by a tap. On a phone held upright a swipe closes the details */
+        binding.viewPager.setUserInputEnabled(false);
         binding.viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {

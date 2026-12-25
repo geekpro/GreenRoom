@@ -160,6 +160,7 @@
     <color name="segment_neon">#35D46A</color>
     <color name="segment_off">#CFE6D7</color>
     <color name="torrent_highlight">#A9DFBB</color>
+    <color name="tab_not_selected">#4F8563</color>
     <color name="peer_not_encrypted">#CC5200</color>
     <color name="top_bar_disabled">#7E8C82</color>
     <color name="logo">#1B8A3F</color>
