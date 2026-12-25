@@ -3,6 +3,12 @@ GreenRoom changelog
 Newest version first. GreenRoom is based on LibreTorrent 4.1.1 (GPLv3).
 
 
+1.0.5 (December 25, 2026)
+-------------------------
+New
+- The About tab has a link to the source code and the official downloads on GitHub.
+
+
 1.0.4 (December 25, 2026)
 -------------------------
 A layout for phones. The same APK runs on tablets and phones and goes by the width of its window. On a tablet only
