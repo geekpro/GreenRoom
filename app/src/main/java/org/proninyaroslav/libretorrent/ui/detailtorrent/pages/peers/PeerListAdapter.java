@@ -20,6 +20,7 @@
 package org.proninyaroslav.libretorrent.ui.detailtorrent.pages.peers;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
@@ -105,11 +106,13 @@ public class PeerListAdapter extends ListAdapter<PeerItem, PeerListAdapter.ViewH
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         private final ItemPeersListBinding binding;
+        private final ColorStateList securityColor;
 
         public ViewHolder(ItemPeersListBinding binding) {
             super(binding.getRoot());
 
             this.binding = binding;
+            securityColor = binding.security.getTextColors();
         }
 
         void bind(PeerItem item, ClickListener listener) {
@@ -135,6 +138,11 @@ public class PeerListAdapter extends ListAdapter<PeerItem, PeerListAdapter.ViewH
                 case PeerInfo.Security.NOT_ENCRYPTED -> R.string.peer_not_encrypted;
                 default -> R.string.peer_connecting;
             });
+            if (item.security == PeerInfo.Security.NOT_ENCRYPTED) {
+                binding.security.setTextColor(context.getColor(R.color.peer_not_encrypted));
+            } else {
+                binding.security.setTextColor(securityColor);
+            }
 
             String connection = switch (item.connectionType) {
                 case PeerInfo.ConnectionType.WEB -> context.getString(R.string.peer_connection_type_web);

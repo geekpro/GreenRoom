@@ -356,7 +356,8 @@ public class MainActivity extends ThemeActivity {
         if (batteryDialog != null) {
             batteryDialog.dismiss();
         }
-        if (viewModel != null) {
+        /* Not when the window is only built again, e.g. in another UI mode: downloads go on */
+        if (viewModel != null && !isChangingConfigurations()) {
             viewModel.requestStopEngine();
         }
 

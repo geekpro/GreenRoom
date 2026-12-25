@@ -40,7 +40,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.color.MaterialColors;
 
 
 import org.proninyaroslav.libretorrent.R;
@@ -152,7 +151,7 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             error = view.findViewById(R.id.error);
             status = view.findViewById(R.id.status_line);
             cardBackground = card.getCardBackgroundColor();
-            openBackground = MaterialColors.getColor(view, R.attr.colorSurfaceContainerHigh);
+            openBackground = view.getContext().getColor(R.color.torrent_highlight);
 
             /*
              * The pause/resume icon relies on the button being checkable, but that

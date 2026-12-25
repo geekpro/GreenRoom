@@ -33,8 +33,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.android.material.color.MaterialColors;
-
 import org.proninyaroslav.libretorrent.R;
 
 /*
@@ -87,9 +85,9 @@ public class SegmentedProgressView extends View {
         pitch = Math.round(10 * dp);
         gap = Math.round(2.5f * dp);
         colorLit = context.getColor(R.color.segment_lit);
-        colorNeon = MaterialColors.getColor(this, R.attr.colorPrimary);
+        colorNeon = context.getColor(R.color.segment_neon);
         colorIdle = context.getColor(R.color.segment_idle);
-        colorOff = MaterialColors.getColor(this, R.attr.colorSurfaceContainerHighest);
+        colorOff = context.getColor(R.color.segment_off);
     }
 
     /*

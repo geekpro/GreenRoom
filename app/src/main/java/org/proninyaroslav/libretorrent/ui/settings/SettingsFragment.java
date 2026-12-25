@@ -43,6 +43,7 @@ import com.google.android.material.snackbar.Snackbar;
 import org.proninyaroslav.libretorrent.MainActivity;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.RepositoryHelper;
+import org.proninyaroslav.libretorrent.core.model.data.preferences.PrefTheme;
 import org.proninyaroslav.libretorrent.core.exception.UnknownUriException;
 import org.proninyaroslav.libretorrent.core.model.TorrentInfoProvider;
 import org.proninyaroslav.libretorrent.core.model.data.SessionStats;
@@ -99,6 +100,7 @@ public class SettingsFragment extends CustomPreferenceFragment {
                 pref.shutdownDownloadsComplete(), pref::shutdownDownloadsComplete);
         bindSwitch(R.string.pref_key_show_total_speeds, pref.showTotalSpeeds(), pref::showTotalSpeeds);
 
+        bindUiMode();
         bindList(R.string.pref_key_tile_size, pref.tileSize(), pref::tileSize);
         bindList(R.string.pref_key_ui_refresh_interval,
                 Integer.toString(pref.uiRefreshInterval()),
@@ -173,6 +175,25 @@ public class SettingsFragment extends CustomPreferenceFragment {
         preference.setOnPreferenceChangeListener((p, newValue) -> {
             save.accept((String) newValue);
             return true;
+        });
+    }
+
+    /*
+     * Applied right away: Android builds the window again in the other colors. The downloads
+     * run in the service and don't notice it.
+     */
+
+    private void bindUiMode() {
+        var theme = pref.theme();
+        String value = theme instanceof PrefTheme.System ? "auto"
+                : theme instanceof PrefTheme.Light ? "light" : "dark";
+        bindList(R.string.pref_key_theme, value, (newValue) -> {
+            pref.theme(switch (newValue) {
+                case "auto" -> new PrefTheme.System();
+                case "light" -> new PrefTheme.Light();
+                default -> new PrefTheme.Dark();
+            });
+            Utils.applyNightMode(activity.getApplication());
         });
     }
 

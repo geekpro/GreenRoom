@@ -31,6 +31,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import org.proninyaroslav.libretorrent.core.RepositoryHelper;
 import org.proninyaroslav.libretorrent.core.settings.SettingsRepository;
 import org.proninyaroslav.libretorrent.core.utils.LocaleHelper;
+import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.CrashLog;
 import org.proninyaroslav.libretorrent.ui.TorrentNotifier;
 
@@ -58,7 +59,7 @@ public class MainApplication extends Application {
         SettingsRepository pref = RepositoryHelper.getSettingsRepository(this);
         LocaleHelper.setLocale(pref.locale());
 
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        Utils.applyNightMode(this);
     }
 
     /** @noinspection JavaReflectionMemberAccess*/

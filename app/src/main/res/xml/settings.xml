@@ -61,6 +61,18 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:title="@string/settings_group_appearance"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            android:entries="@array/settings_ui_mode_names"
+            android:entryValues="@array/settings_ui_mode_values"
+            android:key="@string/pref_key_theme"
+            android:persistent="false"
+            android:title="@string/settings_ui_mode"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/settings_group_list"
         app:iconSpaceReserved="false">
         <ListPreference

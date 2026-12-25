@@ -33,6 +33,18 @@
     <string name="settings_download_folder" translatable="false">Downloaded files</string>
     <string name="settings_torrent_files_folder" translatable="false">Saved .torrent files</string>
     <string name="settings_choose_folder" translatable="false">Choose a folder</string>
+    <string name="settings_group_appearance" translatable="false">Appearance</string>
+    <string name="settings_ui_mode" translatable="false">UI mode</string>
+    <string-array name="settings_ui_mode_names" translatable="false">
+        <item>Auto</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="settings_ui_mode_values" translatable="false">
+        <item>auto</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
     <string name="settings_group_list" translatable="false">Torrent list</string>
     <string name="settings_tile_size" translatable="false">Tile size</string>
     <string name="settings_refresh" translatable="false">Update numbers every</string>

@@ -2,6 +2,7 @@ package org.proninyaroslav.libretorrent.ui.base;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 
@@ -31,6 +32,8 @@ public abstract class ThemeActivity extends AppCompatActivity implements SharedP
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         pref = RepositoryHelper.getSettingsRepository(getApplicationContext());
+        /* Instead of the one for the starting window */
+        setTheme(R.style.AppTheme);
         enableEdgeToEdge();
         super.onCreate(savedInstanceState);
         pref.registerOnSettingsChangeListener(this);
@@ -43,7 +46,10 @@ public abstract class ThemeActivity extends AppCompatActivity implements SharedP
     }
 
     private void enableEdgeToEdge() {
-        SystemBarStyle systemBarStyle = SystemBarStyle.dark(Color.TRANSPARENT);
+        /* Light icons on the dark UI, dark icons on the light one */
+        SystemBarStyle systemBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT,
+                (resources) -> (resources.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES);
         EdgeToEdge.enable(this, systemBarStyle, systemBarStyle);
     }
 

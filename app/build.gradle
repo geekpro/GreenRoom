@@ -22,9 +22,9 @@ android {
         // Version code format: 0000xx0
         // xx - version code
         // trailing zero - auto increment for split ABI
-        versionCode 1000200
+        versionCode 1000300
         // Version format: major.minor.[revision][-some_info]
-        versionName '1.0.2'
+        versionName '1.0.3'
         // The LibreTorrent version that GreenRoom is based on
         buildConfigField 'String', 'BASE_VERSION', '"4.1.1"'
         vectorDrawables.useSupportLibrary = true
