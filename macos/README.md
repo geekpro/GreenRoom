@@ -24,8 +24,9 @@ their SHA-256 with the ones in the script, and builds them. That takes a few min
 
 The version number is `App.version` in `Sources/Engine/Basics.swift`. It is always the same as Android's.
 
-The app is signed ad hoc, which needs no Apple account. macOS therefore blocks the first start of a downloaded copy.
-`Resources/Read_me_first.txt`, which is also on the disk image, explains how to allow it.
+The app is signed ad hoc, which needs no Apple account. macOS may therefore block the first start of a downloaded copy.
+The window of the disk image says how to allow it. `Resources/dmg_window.swift` draws that window, and
+`Resources/dmg_layout.py` places the icons. `build.sh` gets the two Python packages it needs for that.
 
 ## Test it
 
@@ -47,6 +48,6 @@ on the same Mac. `Tests/swarms/swarm.py` provides some.
 | `Sources/Engine` | Everything the app does: list, queue, stall recovery, settings, files. Knows nothing about windows |
 | `Sources/App` | Window, pages, dialogs, notifications, sleep |
 | `Tests` | Tests of the engine |
-| `Resources` | Info.plist, scripts for the icons, text for the disk image |
+| `Resources` | Info.plist, scripts for the icons and for the window of the disk image |
 
 The windows show copies of the data and never wait for the engine, so a slow disk or network can't freeze them.

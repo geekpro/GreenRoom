@@ -49,11 +49,25 @@ echo "$APP $VERSION"
 
 [ "${1:-}" = dmg ] || exit 0
 NAME=GreenRoom_${VERSION}_macOS.dmg
-rm -rf build/dmg && mkdir -p build/dmg dist
+# Only for the layout of the window
+PY=deps/dmg/venv/bin/python3
+[ -x "$PY" ] || { python3 -m venv deps/dmg/venv; "$PY" -m pip install -q ds-store==1.3.1 mac-alias==2.2.2; }
+
+rm -rf build/dmg && mkdir -p build/dmg/.background dist
 cp -R "$APP" build/dmg/
 ln -s /Applications build/dmg/Applications
-cp Resources/Read_me_first.txt build/dmg/
-rm -f "dist/$NAME" "dist/$NAME.sha256"
-hdiutil create -quiet -volname "GreenRoom $VERSION" -srcfolder build/dmg -fs HFS+ -format UDZO -imagekey zlib-level=9 "dist/$NAME"
-rm -rf build/dmg
+cp "$APP/Contents/Resources/GreenRoom.icns" build/dmg/.VolumeIcon.icns
+swiftc -parse-as-library -o build/make_window Resources/dmg_window.swift
+build/make_window build
+tiffutil -cathidpicheck build/background1.png build/background2.png -out build/dmg/.background/background.tiff 2>/dev/null
+
+rm -f "dist/$NAME" "dist/$NAME.sha256" build/draft.dmg
+hdiutil create -quiet -volname GreenRoom -srcfolder build/dmg -fs HFS+ -format UDRW build/draft.dmg
+VOLUME=$(hdiutil attach -nobrowse -noautoopen build/draft.dmg 2>/dev/null | sed -n 's|.*\(/Volumes/.*\)|\1|p')
+"$PY" Resources/dmg_layout.py "$VOLUME"
+SetFile -a C "$VOLUME"
+sync
+hdiutil detach -quiet "$VOLUME"
+hdiutil convert -quiet build/draft.dmg -format UDZO -imagekey zlib-level=9 -o "dist/$NAME"
+rm -rf build/dmg build/draft.dmg
 (cd dist && shasum -a 256 "$NAME" | tee "$NAME.sha256")
