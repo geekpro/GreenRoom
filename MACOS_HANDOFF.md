@@ -22,10 +22,10 @@ This repository is public. Never add passwords, keys, account details, private p
 
 - GreenRoom is a modified LibreTorrent 4.1.1 (Android, Java, GPLv3), using the libtorrent engine through libtorrent4j 2.1.0-39.
 - The repository is https://github.com/geekpro/GreenRoom. The public `main` branch is the local branch `greenroom`.
-- **1.1.0 is the latest published version.** The owner confirmed it on their real tablet.
-- **1.1.1 is finished but not published.** It is committed on the local branch `next-1.1.1`. The owner has it on
-  the tablet: the file menu and playing a video while it downloads work well. Turning the tablet hasn't been tried yet. Don't merge, tag, push or release it, and don't change that branch, unless the owner says so.
-- `git diff ae96f20b next-1.1.1` shows everything that differs from LibreTorrent.
+- **1.1.1 is the latest published version** (December 26, 2026). The owner confirmed it on their real tablet: the file menu, playing a
+  video while it downloads, and turning the tablet in Dark and Light.
+- Don't change, tag, push or release the Android app unless the owner asks for it.
+- `git diff ae96f20b greenroom` shows everything that differs from LibreTorrent.
 - Nothing has been built, tried or decided for macOS yet. A Windows 11 version was also mentioned, for later.
 
 ### Where to look
@@ -517,7 +517,7 @@ version numbers like 1.0.10.
 
 ## 11. Changes in 1.1.1
 
-1.1.1 isn't published yet, so its changes are not in the CHANGELOG that is public now. They are in `CHANGELOG.txt` on the branch `next-1.1.1`. In short: the new
+All changes are in `CHANGELOG.txt`. In short: the new
 way of highlighting and opening files, file priorities in the menu, Low priority, "Remove torrent" in the menu, the notification without time left,
 arrows at the speeds, the trash can that disappears, a click on the open torrent closes the details, the new order of the settings, the switch for the sound,
 crosshairs and new texts in Trackers and Peers, playing while downloading with its hint, and longer messages.
@@ -574,7 +574,6 @@ Expected to stay the same: sections 2, 3, 5, 7 and 8, the selection and removal 
 
 ## 14. Not tested
 
-- 1.1.1 on the real tablet, apart from the file menu and playing while downloading, which the owner confirmed. Turning it is still open.
 - The Android app on a real phone, and with the 32-bit engine on a real 32-bit device.
 - Playing unfinished x265 videos.
 - The message about power saving under real conditions.
