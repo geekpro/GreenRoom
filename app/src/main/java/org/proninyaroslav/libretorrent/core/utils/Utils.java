@@ -361,7 +361,8 @@ public class Utils {
                         while ((bytesRead = inputStream.read(buffer)) != -1) {
                             byteArrayOutputStream.write(buffer, 0, bytesRead);
                             if (byteArrayOutputStream.size() > MAX_TORRENT_FILE_SIZE) {
-                                throw new FetchLinkException("Too large for a .torrent file");
+                                /* Something else, e.g. a movie. The caller refuses it */
+                                break;
                             }
                         }
                         return byteArrayOutputStream.toByteArray();

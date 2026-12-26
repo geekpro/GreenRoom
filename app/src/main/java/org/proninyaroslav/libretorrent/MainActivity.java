@@ -22,12 +22,17 @@ package org.proninyaroslav.libretorrent;
 import org.proninyaroslav.libretorrent.core.BatteryGuard;
 import androidx.appcompat.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import org.proninyaroslav.libretorrent.core.exception.DecodeException;
+import org.proninyaroslav.libretorrent.core.exception.FetchLinkException;
 import org.proninyaroslav.libretorrent.core.exception.TorrentAlreadyExistsException;
 import org.proninyaroslav.libretorrent.core.model.TorrentEngine;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
+import java.io.FileNotFoundException;
+import java.util.Locale;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 import android.widget.Toast;
 import android.util.Log;
@@ -40,7 +45,6 @@ import android.view.LayoutInflater;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
@@ -335,14 +339,26 @@ public class MainActivity extends ThemeActivity {
     }
 
     public void addMagnet(@NonNull String uri) {
-        startDownload(TorrentEngine.getInstance(getApplicationContext()).addMagnet(uri), R.string.magnet_error);
+        startDownload(TorrentEngine.getInstance(getApplicationContext()).addMagnet(uri), (e) -> R.string.magnet_error);
     }
 
     public void addTorrentFile(@NonNull Uri uri) {
-        startDownload(TorrentEngine.getInstance(getApplicationContext()).addTorrentFile(uri), R.string.error_add_torrent);
+        var scheme = uri.getScheme();
+        boolean isWebLink = scheme != null && scheme.toLowerCase(Locale.ROOT).startsWith(Utils.HTTP_PREFIX);
+        startDownload(TorrentEngine.getInstance(getApplicationContext()).addTorrentFile(uri), (e) -> {
+            /* What is wrong, and what to do about it */
+            if (e instanceof FetchLinkException) {
+                return R.string.torrent_link_error;
+            } else if (e instanceof DecodeException) {
+                return isWebLink ? R.string.torrent_link_wrong : R.string.torrent_file_wrong;
+            } else if (e instanceof FileNotFoundException) {
+                return R.string.torrent_file_missing;
+            }
+            return R.string.error_add_torrent;
+        });
     }
 
-    private void startDownload(@NonNull Single<String> download, @StringRes int errorText) {
+    private void startDownload(@NonNull Single<String> download, @NonNull ToIntFunction<Throwable> errorText) {
         var appContext = getApplicationContext();
         /* Not bound to the screen: it must work even if the app is closed right after the tap */
         var unused = download
@@ -356,7 +372,7 @@ public class MainActivity extends ThemeActivity {
                             Toast.makeText(appContext,
                                     e instanceof TorrentAlreadyExistsException
                                             ? R.string.torrent_exist
-                                            : errorText,
+                                            : errorText.applyAsInt(e),
                                     Toast.LENGTH_LONG).show();
                         });
         /* Show the list, where the new torrent appears */

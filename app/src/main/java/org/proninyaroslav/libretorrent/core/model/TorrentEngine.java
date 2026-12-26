@@ -525,19 +525,22 @@ public class TorrentEngine {
     private byte[] readTorrentFile(Uri uri) throws Exception {
         var scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (scheme.equals(Utils.HTTP_PREFIX) || scheme.equals(Utils.HTTPS_PREFIX)) {
-            return Utils.fetchHttpUrl(appContext, uri.toString());
+            return checkSize(Utils.fetchHttpUrl(appContext, uri.toString()));
         }
         try (var is = appContext.getContentResolver().openInputStream(uri)) {
             if (is == null) {
                 throw new FileNotFoundException(uri.toString());
             }
             /* Not a whole movie, if the wrong file was chosen */
-            var data = IOUtils.toByteArray(new BoundedInputStream(is, Utils.MAX_TORRENT_FILE_SIZE + 1));
-            if (data.length > Utils.MAX_TORRENT_FILE_SIZE) {
-                throw new DecodeException("Too large for a .torrent file");
-            }
-            return data;
+            return checkSize(IOUtils.toByteArray(new BoundedInputStream(is, Utils.MAX_TORRENT_FILE_SIZE + 1)));
         }
+    }
+
+    private static byte[] checkSize(byte[] data) throws DecodeException {
+        if (data.length > Utils.MAX_TORRENT_FILE_SIZE) {
+            throw new DecodeException("Too large for a .torrent file");
+        }
+        return data;
     }
 
     public Pair<MagnetInfo, Single<TorrentMetaInfo>> fetchMagnet(@NonNull String uri) throws Exception {

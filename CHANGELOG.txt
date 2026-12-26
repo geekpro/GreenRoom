@@ -3,6 +3,13 @@ GreenRoom changelog
 Newest version first. GreenRoom is based on LibreTorrent 4.1.1 (GPLv3).
 
 
+1.0.7 (not released yet)
+------------------------
+Changed
+- Clear messages when something can't be added. They say what is wrong and what to do: a wrong file, a missing file, a link
+  that doesn't lead to a torrent file, or no connection.
+
+
 1.0.6 (December 25, 2026)
 -------------------------
 Fixed
