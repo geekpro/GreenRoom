@@ -37,7 +37,7 @@ A new version installs over the old one and keeps your torrents and settings.
    Close that message.
 3. Open System Settings, then Privacy & Security. Scroll down to GreenRoom and click Open Anyway.
 
-After that it opens normally. The red button quits GreenRoom completely. The yellow button minimizes it, and downloads continue.
+After that it opens normally. macOS may ask for the same again after an update. The red button quits GreenRoom completely. The yellow button minimizes it, and downloads continue.
 
 ## Get told about updates
 
