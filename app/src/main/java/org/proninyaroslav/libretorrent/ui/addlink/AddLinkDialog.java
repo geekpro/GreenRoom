@@ -51,7 +51,6 @@ import org.proninyaroslav.libretorrent.core.exception.NormalizeUrlException;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.databinding.DialogAddLinkBinding;
 import org.proninyaroslav.libretorrent.ui.ClipboardDialog;
-import org.proninyaroslav.libretorrent.ui.NavBarFragmentDirections;
 
 public class AddLinkDialog extends DialogFragment {
     private static final String TAG = AddLinkDialog.class.getSimpleName();
@@ -226,8 +225,7 @@ public class AddLinkDialog extends DialogFragment {
         if (s.toLowerCase(Locale.ROOT).startsWith("magnet:")) {
             activity.addMagnet(s);
         } else {
-            var action = NavBarFragmentDirections.actionAddTorrent(Uri.parse(s));
-            activity.getRootNavController().navigate(action);
+            activity.addTorrentFile(Uri.parse(s));
         }
         dismiss();
     }

@@ -25,12 +25,14 @@ import android.content.ActivityNotFoundException;
 import org.proninyaroslav.libretorrent.core.exception.TorrentAlreadyExistsException;
 import org.proninyaroslav.libretorrent.core.model.TorrentEngine;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import java.util.regex.Pattern;
 import android.widget.Toast;
 import android.util.Log;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -38,6 +40,7 @@ import android.view.LayoutInflater;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
@@ -74,6 +77,8 @@ public class MainActivity extends ThemeActivity {
 
     private static final Pattern MAGNET_PATTERN =
             Pattern.compile("magnet:\\?\\S+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern WEB_PATTERN =
+            Pattern.compile("https?://\\S+", Pattern.CASE_INSENSITIVE);
 
     private NavController navController;
     private HomeViewModel viewModel;
@@ -112,6 +117,14 @@ public class MainActivity extends ThemeActivity {
         if (intentAction != null && intentAction.equals(NotificationReceiver.NOTIFY_ACTION_SHUTDOWN_APP)) {
             finish();
             return;
+        }
+
+        /*
+         * Android keeps the link that has opened the window, and brings it again whenever it builds
+         * the window anew: after the app was closed or cleared from memory, or from the recent apps
+         */
+        if (savedInstanceState != null || isFromHistory(getIntent())) {
+            setIntent(new Intent());
         }
 
         getSupportFragmentManager().setFragmentResultListener(
@@ -165,7 +178,7 @@ public class MainActivity extends ThemeActivity {
         navController.addOnDestinationChangedListener((controller, destination, arguments) ->
                 topBar.setListShown(destination.getId() == R.id.navBarFragment));
 
-        if (savedInstanceState == null && handleMagnet(getIntent())) {
+        if (handleLink(getIntent())) {
             setIntent(new Intent());
         }
 
@@ -275,22 +288,11 @@ public class MainActivity extends ThemeActivity {
             return;
         }
 
-        if (handleMagnet(intent)) {
-            return;
-        }
+        setIntent(isFromHistory(intent) || handleLink(intent) ? new Intent() : intent);
+    }
 
-        setIntent(intent);
-
-        var navHostFragment = (NavHostFragment) getSupportFragmentManager()
-                .findFragmentById(R.id.nav_host_fragment);
-        if (navHostFragment != null) {
-            for (var fragment : navHostFragment.getChildFragmentManager().getFragments()) {
-                if (fragment instanceof NavBarFragment navBarFragment) {
-                    navBarFragment.handleImplicitIntent();
-                    break;
-                }
-            }
-        }
+    private static boolean isFromHistory(@NonNull Intent intent) {
+        return (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
     }
 
     /*
@@ -303,40 +305,58 @@ public class MainActivity extends ThemeActivity {
     }
 
     /*
-     * A tapped or shared magnet link starts downloading right away. Returns true if it was one.
+     * A tapped or shared magnet link, .torrent file or link to one starts downloading right away.
+     * Returns true if it was one.
      */
 
-    private boolean handleMagnet(@Nullable Intent intent) {
-        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
-            /* Don't download it again when the app is opened from the recent apps */
-            return false;
-        }
+    private boolean handleLink(@NonNull Intent intent) {
         String text = intent.getDataString() != null
                 ? intent.getDataString()
                 : intent.getStringExtra(Intent.EXTRA_TEXT);
-        var matcher = text == null ? null : MAGNET_PATTERN.matcher(text);
-        if (matcher == null || !matcher.find()) {
+        var magnet = text == null ? null : MAGNET_PATTERN.matcher(text);
+        if (magnet != null && magnet.find()) {
+            addMagnet(magnet.group());
+            return true;
+        }
+
+        var uri = intent.getData();
+        if (uri == null) {
+            uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        }
+        if (uri == null && text != null) {
+            var link = WEB_PATTERN.matcher(text);
+            uri = link.find() ? Uri.parse(link.group()) : null;
+        }
+        if (uri == null) {
             return false;
         }
-        addMagnet(matcher.group());
+        addTorrentFile(uri);
         return true;
     }
 
     public void addMagnet(@NonNull String uri) {
+        startDownload(TorrentEngine.getInstance(getApplicationContext()).addMagnet(uri), R.string.magnet_error);
+    }
+
+    public void addTorrentFile(@NonNull Uri uri) {
+        startDownload(TorrentEngine.getInstance(getApplicationContext()).addTorrentFile(uri), R.string.error_add_torrent);
+    }
+
+    private void startDownload(@NonNull Single<String> download, @StringRes int errorText) {
         var appContext = getApplicationContext();
         /* Not bound to the screen: it must work even if the app is closed right after the tap */
-        var unused = TorrentEngine.getInstance(appContext).addMagnet(uri)
+        var unused = download
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         (name) -> Toast.makeText(appContext,
-                                getString(R.string.magnet_started, name),
+                                appContext.getString(R.string.magnet_started, name),
                                 Toast.LENGTH_LONG).show(),
                         (e) -> {
-                            Log.e(TAG, "Unable to add the magnet", e);
+                            Log.e(TAG, "Unable to add the torrent", e);
                             Toast.makeText(appContext,
                                     e instanceof TorrentAlreadyExistsException
                                             ? R.string.torrent_exist
-                                            : R.string.magnet_error,
+                                            : errorText,
                                     Toast.LENGTH_LONG).show();
                         });
         /* Show the list, where the new torrent appears */

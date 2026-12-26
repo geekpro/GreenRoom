@@ -3,6 +3,23 @@ GreenRoom changelog
 Newest version first. GreenRoom is based on LibreTorrent 4.1.1 (GPLv3).
 
 
+1.0.6 (December 25, 2026)
+-------------------------
+Fixed
+- LibreTorrent's old "add torrent" screen could appear with an old link when GreenRoom was reopened after its window had been
+  closed or cleared from memory. A link or file is now used only once, when it is opened.
+
+Changed
+- Torrent files start downloading right away with the saved settings, like magnet links. That goes for files opened from
+  another app, and for links and files added with the + button.
+- A torrent file that is already in the list is not added again, and the torrent keeps its choice of files.
+- About: "Source code and official downloads" is a button, like the ones for donations, and opens the page with the newest
+  version, where the APK is.
+
+Removed
+- The "add torrent" screen.
+
+
 1.0.5 (December 25, 2026)
 -------------------------
 New

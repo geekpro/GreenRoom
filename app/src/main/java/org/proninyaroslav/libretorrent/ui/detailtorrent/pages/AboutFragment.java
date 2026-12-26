@@ -33,6 +33,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -66,13 +67,16 @@ public class AboutFragment extends Fragment {
             clipboard.setPrimaryClip(ClipData.newPlainText("PayPal", getString(R.string.about_paypal_address)));
             Snackbar.make(view, R.string.about_paypal_copied, Utils.MESSAGE_TIME).show();
         });
-        binding.donateCashApp.setOnClickListener((v) -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.about_cash_app_link))));
-            } catch (ActivityNotFoundException e) {
-                Snackbar.make(view, R.string.no_app_for_link, Utils.MESSAGE_TIME).show();
-            }
-        });
+        binding.donateCashApp.setOnClickListener((v) -> openLink(view, R.string.about_cash_app_link));
+        binding.aboutSource.setOnClickListener((v) -> openLink(view, R.string.about_source_link));
+    }
+
+    private void openLink(View view, @StringRes int link) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(link))));
+        } catch (ActivityNotFoundException e) {
+            Snackbar.make(view, R.string.no_app_for_link, Utils.MESSAGE_TIME).show();
+        }
     }
 
     private static void setLinks(TextView view, String html) {

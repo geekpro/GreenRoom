@@ -31,7 +31,9 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.util.Pair;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.filefilter.FileFilterUtils;
+import org.apache.commons.io.input.BoundedInputStream;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.RepositoryHelper;
 import org.proninyaroslav.libretorrent.core.TorrentFileObserver;
@@ -80,6 +82,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.Set;
@@ -445,14 +448,7 @@ public class TorrentEngine {
      */
 
     public Single<String> addMagnet(@NonNull String uri) {
-        return Single.fromCallable(() -> {
-                    start();
-                    return observeEngineRunning()
-                            .filter((isRunning) -> isRunning)
-                            .firstOrError()
-                            .timeout(ENGINE_START_TIMEOUT, TimeUnit.SECONDS)
-                            .blockingGet();
-                })
+        return Single.fromCallable(this::startAndWait)
                 .map((isRunning) -> {
                     var info = session.parseMagnet(uri);
                     var name = TextUtils.isEmpty(info.getName()) ? info.getSha1hash() : info.getName();
@@ -471,6 +467,77 @@ public class TorrentEngine {
                     return name;
                 })
                 .subscribeOn(Schedulers.io());
+    }
+
+    private boolean startAndWait() {
+        start();
+        return observeEngineRunning()
+                .filter((isRunning) -> isRunning)
+                .firstOrError()
+                .timeout(ENGINE_START_TIMEOUT, TimeUnit.SECONDS)
+                .blockingGet();
+    }
+
+    /*
+     * The same for a .torrent file, on the device or on the web. If the torrent is already in
+     * the list, it keeps its settings and only gets the trackers of the file.
+     */
+
+    public Single<String> addTorrentFile(@NonNull Uri uri) {
+        return Single.fromCallable(() -> {
+                    /* First of all: the permission to read the file can end with the window */
+                    var data = readTorrentFile(uri);
+                    startAndWait();
+
+                    var file = fs.makeTempFile(".torrent");
+                    try {
+                        org.apache.commons.io.FileUtils.writeByteArrayToFile(file, data);
+                        TorrentMetaInfo info;
+                        try (var is = new FileInputStream(file)) {
+                            info = new TorrentMetaInfo(is);
+                        }
+                        var known = repo.getTorrentById(info.sha1Hash);
+                        Priority[] priorities = null;
+                        if (known == null) {
+                            priorities = new Priority[info.fileCount];
+                            Arrays.fill(priorities, Priority.DEFAULT);
+                        }
+                        session.addTorrent(new AddTorrentParams(
+                                Uri.fromFile(file).toString(),
+                                false,
+                                info.sha1Hash,
+                                info.torrentName,
+                                priorities,
+                                Uri.parse(pref.saveTorrentsIn()),
+                                known != null && known.sequentialDownload,
+                                false,
+                                new ArrayList<>(),
+                                known != null && known.firstLastPiecePriority
+                        ), false);
+                        return info.torrentName;
+                    } finally {
+                        org.apache.commons.io.FileUtils.deleteQuietly(file);
+                    }
+                })
+                .subscribeOn(Schedulers.io());
+    }
+
+    private byte[] readTorrentFile(Uri uri) throws Exception {
+        var scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if (scheme.equals(Utils.HTTP_PREFIX) || scheme.equals(Utils.HTTPS_PREFIX)) {
+            return Utils.fetchHttpUrl(appContext, uri.toString());
+        }
+        try (var is = appContext.getContentResolver().openInputStream(uri)) {
+            if (is == null) {
+                throw new FileNotFoundException(uri.toString());
+            }
+            /* Not a whole movie, if the wrong file was chosen */
+            var data = IOUtils.toByteArray(new BoundedInputStream(is, Utils.MAX_TORRENT_FILE_SIZE + 1));
+            if (data.length > Utils.MAX_TORRENT_FILE_SIZE) {
+                throw new DecodeException("Too large for a .torrent file");
+            }
+            return data;
+        }
     }
 
     public Pair<MagnetInfo, Single<TorrentMetaInfo>> fetchMagnet(@NonNull String uri) throws Exception {

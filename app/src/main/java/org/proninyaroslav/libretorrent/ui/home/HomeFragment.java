@@ -163,8 +163,7 @@ public class HomeFragment extends AbstractListDetailFragment {
                                 Utils.MESSAGE_TIME
                         ).show();
                     } else {
-                        var action = NavBarFragmentDirections.actionAddTorrent(uri);
-                        activity.getRootNavController().navigate(action);
+                        activity.addTorrentFile(uri);
                     }
                 }
         );

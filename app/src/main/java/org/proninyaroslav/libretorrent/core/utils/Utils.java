@@ -124,6 +124,7 @@ public class Utils {
     public static final String INFINITY_SYMBOL = "∞";
     public static final String MAGNET_PREFIX = "magnet";
     public static final String HTTP_PREFIX = "http";
+    public static final int MAX_TORRENT_FILE_SIZE = 16 * 1024 * 1024;
     public static final String HTTPS_PREFIX = "https";
     public static final String INFOHASH_PREFIX = "magnet:?xt=urn:btih:";
     public static final String FILE_PREFIX = "file";
@@ -359,6 +360,9 @@ public class Utils {
                         int bytesRead;
                         while ((bytesRead = inputStream.read(buffer)) != -1) {
                             byteArrayOutputStream.write(buffer, 0, bytesRead);
+                            if (byteArrayOutputStream.size() > MAX_TORRENT_FILE_SIZE) {
+                                throw new FetchLinkException("Too large for a .torrent file");
+                            }
                         }
                         return byteArrayOutputStream.toByteArray();
                     }
