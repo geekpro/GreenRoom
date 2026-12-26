@@ -422,7 +422,11 @@ public class HomeFragment extends AbstractListDetailFragment {
      */
 
     private void markOpenTorrent() {
-        adapter.markAsOpen(isInfoPaneShown() ? getOpenTorrentId() : null);
+        /*
+         * Only beside the list. On a narrow screen the details slide over the highlighted tile,
+         * and it would flash in pieces
+         */
+        adapter.markAsOpen(isWideScreen() && isInfoPaneShown() ? getOpenTorrentId() : null);
     }
 
     private void openTorrentDetails(@NonNull String torrentId) {
