@@ -23,9 +23,6 @@
             android:id="@+id/action_open_edit_torrent_name_dialog"
             app:destination="@id/editTorrentNameDialog" />
         <action
-            android:id="@+id/action_open_change_priority_dialog"
-            app:destination="@id/changePriorityDialog" />
-        <action
             android:id="@+id/action_delete_trackers_dialog"
             app:destination="@id/deleteTrackersDialog" />
         <action
@@ -53,18 +50,6 @@
         <argument
             android:name="fragment_request_key"
             app:argType="string" />
-    </dialog>
-    <dialog
-        android:id="@+id/changePriorityDialog"
-        android:name="org.proninyaroslav.libretorrent.ui.detailtorrent.pages.files.ChangePriorityDialog"
-        android:label="ChangePriorityDialog"
-        tools:layout="@layout/dialog_change_priority">
-        <argument
-            android:name="fragment_request_key"
-            app:argType="string" />
-        <argument
-            android:name="initial_priority"
-            app:argType="org.proninyaroslav.libretorrent.core.model.filetree.FilePriority" />
     </dialog>
     <dialog
         android:id="@+id/deleteTrackersDialog"

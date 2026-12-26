@@ -226,6 +226,8 @@ public class TorrentNotifier {
         builder.setCategory(Notification.CATEGORY_STATUS);
 
         applyLegacyNotifySettings(builder);
+        /* Only for this notification: Android doesn't let the app change the sound of the channel */
+        builder.setSilent(!pref.playSoundNotify());
 
         Intent openIntent = new Intent(appContext, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

@@ -97,6 +97,7 @@ public class SettingsFragment extends CustomPreferenceFragment {
         bindSwitch(R.string.pref_key_require_encryption, pref.requireEncryption(), pref::requireEncryption);
         bindSwitch(R.string.pref_key_stall_recovery, pref.stallRecovery(), pref::stallRecovery);
         bindSwitch(R.string.pref_key_cpu_do_not_sleep, pref.cpuDoNotSleep(), pref::cpuDoNotSleep);
+        bindSwitch(R.string.pref_key_play_sound_notify, pref.playSoundNotify(), pref::playSoundNotify);
         bindSwitch(R.string.pref_key_remove_when_seeding, pref.removeWhenSeeding(), pref::removeWhenSeeding);
         bindSwitch(R.string.pref_key_shutdown_downloads_complete,
                 pref.shutdownDownloadsComplete(), pref::shutdownDownloadsComplete);

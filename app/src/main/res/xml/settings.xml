@@ -5,6 +5,37 @@
     <!-- Values are read and saved by SettingsFragment -->
 
     <PreferenceCategory
+        android:title="@string/settings_group_appearance"
+        app:iconSpaceReserved="false">
+        <ListPreference
+            android:entries="@array/settings_ui_mode_names"
+            android:entryValues="@array/settings_ui_mode_values"
+            android:key="@string/pref_key_theme"
+            android:persistent="false"
+            android:title="@string/settings_ui_mode"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:entries="@array/settings_tile_size_names"
+            android:entryValues="@array/settings_tile_size_values"
+            android:key="@string/pref_key_tile_size"
+            android:persistent="false"
+            android:title="@string/settings_tile_size"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:entries="@array/settings_refresh_names"
+            android:entryValues="@array/settings_refresh_values"
+            android:key="@string/pref_key_ui_refresh_interval"
+            android:persistent="false"
+            android:title="@string/settings_refresh"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_show_total_speeds"
+            android:persistent="false"
+            android:title="@string/settings_show_total_speeds"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/settings_group_speed"
         app:iconSpaceReserved="false">
         <EditTextPreference
@@ -61,33 +92,13 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/settings_group_appearance"
+        android:title="@string/settings_group_finished"
         app:iconSpaceReserved="false">
-        <ListPreference
-            android:entries="@array/settings_ui_mode_names"
-            android:entryValues="@array/settings_ui_mode_values"
-            android:key="@string/pref_key_theme"
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_play_sound_notify"
             android:persistent="false"
-            android:title="@string/settings_ui_mode"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/settings_group_list"
-        app:iconSpaceReserved="false">
-        <ListPreference
-            android:entries="@array/settings_tile_size_names"
-            android:entryValues="@array/settings_tile_size_values"
-            android:key="@string/pref_key_tile_size"
-            android:persistent="false"
-            android:title="@string/settings_tile_size"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            android:entries="@array/settings_refresh_names"
-            android:entryValues="@array/settings_refresh_values"
-            android:key="@string/pref_key_ui_refresh_interval"
-            android:persistent="false"
-            android:title="@string/settings_refresh"
+            android:summary="@string/settings_finished_sound_summary"
+            android:title="@string/settings_finished_sound"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="@string/pref_key_remove_when_seeding"
@@ -96,9 +107,10 @@
             android:title="@string/settings_remove_when_seeding"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
-            android:key="@string/pref_key_show_total_speeds"
+            android:key="@string/pref_key_shutdown_downloads_complete"
             android:persistent="false"
-            android:title="@string/settings_show_total_speeds"
+            android:summary="@string/settings_shutdown_complete_summary"
+            android:title="@string/settings_shutdown_complete"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
@@ -110,12 +122,6 @@
             android:persistent="false"
             android:summary="@string/settings_keep_awake_summary"
             android:title="@string/settings_keep_awake"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="@string/pref_key_shutdown_downloads_complete"
-            android:persistent="false"
-            android:summary="@string/settings_shutdown_complete_summary"
-            android:title="@string/settings_shutdown_complete"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

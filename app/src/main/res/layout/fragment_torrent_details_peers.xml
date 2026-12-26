@@ -34,7 +34,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginBottom="?attr/actionBarSize"
-        app:icon="@drawable/ic_hub_24px"
-        app:text="@string/peer_list_nobody"
+        app:icon="@drawable/ic_logo"
+        app:text="@string/loading"
         tools:visibility="gone" />
 </RelativeLayout>

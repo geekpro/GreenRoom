@@ -79,12 +79,6 @@
                         android:layout_height="wrap_content"
                         app:layout_constraintBottom_toBottomOf="parent" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <include
-                    android:id="@+id/selection"
-                    layout="@layout/selection_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView

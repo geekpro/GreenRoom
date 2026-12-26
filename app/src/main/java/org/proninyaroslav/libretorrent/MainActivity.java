@@ -19,6 +19,7 @@
 
 package org.proninyaroslav.libretorrent;
 
+import com.google.android.material.snackbar.Snackbar;
 import org.proninyaroslav.libretorrent.core.BatteryGuard;
 import androidx.appcompat.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -46,6 +47,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.NavOptions;
@@ -358,22 +360,33 @@ public class MainActivity extends ThemeActivity {
         });
     }
 
+    /*
+     * Long enough to be read. Android's own messages disappear after 3.5 seconds, so they are only
+     * for when the app isn't on the screen anymore.
+     */
+
+    private void showMessage(@NonNull String text) {
+        if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+            Snackbar.make(findViewById(android.R.id.content), text, Utils.MESSAGE_TIME)
+                    .setTextMaxLines(6)
+                    .show();
+        } else {
+            Toast.makeText(getApplicationContext(), text, Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void startDownload(@NonNull Single<String> download, @NonNull ToIntFunction<Throwable> errorText) {
         var appContext = getApplicationContext();
         /* Not bound to the screen: it must work even if the app is closed right after the tap */
         var unused = download
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                        (name) -> Toast.makeText(appContext,
-                                appContext.getString(R.string.magnet_started, name),
-                                Toast.LENGTH_LONG).show(),
+                        (name) -> showMessage(appContext.getString(R.string.magnet_started, name)),
                         (e) -> {
                             Log.e(TAG, "Unable to add the torrent", e);
-                            Toast.makeText(appContext,
-                                    e instanceof TorrentAlreadyExistsException
-                                            ? R.string.torrent_exist
-                                            : errorText.applyAsInt(e),
-                                    Toast.LENGTH_LONG).show();
+                            showMessage(appContext.getString(e instanceof TorrentAlreadyExistsException
+                                    ? R.string.torrent_exist
+                                    : errorText.applyAsInt(e)));
                         });
         /* Show the list, where the new torrent appears */
         if (navController != null) {

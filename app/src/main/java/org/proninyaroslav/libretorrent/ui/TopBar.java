@@ -29,12 +29,14 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 
+import org.proninyaroslav.libretorrent.core.model.filetree.FilePriority;
 import org.proninyaroslav.libretorrent.MainActivity;
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
@@ -52,7 +54,7 @@ import java.util.Locale;
 
 public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListener {
     /* About the longest texts there are */
-    private static final String SAMPLE_SPEEDS = "88.8 MB/s | 888 kB/s";
+    private static final String SAMPLE_SPEEDS = "↓ 88.8 MB/s | ↑ 888 kB/s";
     private static final String SAMPLE_SPEED = "↓ 88.8 MB/s";
     private static final float MIN_SPEEDS_SCALE = 0.8f;
 
@@ -187,7 +189,8 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         if (isNarrow) {
             selectAll.setVisibility(isListVisible ? View.VISIBLE : View.GONE);
         }
-        delete.setEnabled(isListVisible && checked > 0);
+        /* Only there when it can do something. It keeps its place, so that no other button moves */
+        delete.setVisibility(isListVisible && checked > 0 ? View.VISIBLE : View.INVISIBLE);
         pane.setEnabled(isListShown);
     }
 
@@ -207,11 +210,19 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         String up = formatKilobytes(upload);
         String text = isStacked
                 ? "↓ " + down + "\n↑ " + up
-                : down + " | " + up;
+                : formatSpeeds(download, upload);
         if (!TextUtils.equals(text, speeds.getText())) {
             speeds.setText(text);
             speeds.setContentDescription(activity.getString(R.string.total_speeds, down, up));
         }
+    }
+
+    /*
+     * Download first. Also for the notification
+     */
+
+    public static String formatSpeeds(long download, long upload) {
+        return "↓ " + formatDownload(download) + " | ↑ " + formatKilobytes(upload);
     }
 
     /*
@@ -236,11 +247,61 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
         var ids = viewModel.getCheckedIds();
         boolean enabled = isListVisible() && !ids.isEmpty();
         popup.getMenu().setGroupEnabled(R.id.torrent_actions, enabled);
-        if (enabled) {
+        var files = getVisibleFileSelection();
+        if (files != null) {
+            showFilePriority(popup, files);
+        } else if (enabled) {
             markPriority(popup, ids);
         }
-        popup.setOnMenuItemClickListener(this::onMenuItemClick);
+        popup.setOnMenuItemClickListener((item) -> files != null && setFilePriority(files, item.getItemId())
+                || onMenuItemClick(item));
         popup.show();
+    }
+
+    /*
+     * Highlighted files, if they can be seen
+     */
+
+    @Nullable
+    private HomeViewModel.FileSelection getVisibleFileSelection() {
+        var files = viewModel.getFileSelection();
+        boolean isVisible = isListShown && Boolean.TRUE.equals(viewModel.getInfoPane().getValue());
+        return isVisible && files != null && !files.isEmpty() ? files : null;
+    }
+
+    /*
+     * "Set priority" then is for the files. Its title says so, because torrents may be checked too.
+     */
+
+    private void showFilePriority(PopupMenu popup, HomeViewModel.FileSelection files) {
+        var items = popup.getMenu();
+        items.findItem(R.id.priority_menu).setTitle(R.string.set_file_priority).setEnabled(true);
+        items.findItem(R.id.priority_ignore_menu).setVisible(true);
+        int current = switch (files.getPriority()) {
+            case HIGH -> R.id.priority_high_menu;
+            case NORMAL -> R.id.priority_normal_menu;
+            case LOW -> R.id.priority_low_menu;
+            case IGNORE -> R.id.priority_ignore_menu;
+            case MIXED -> 0;
+        };
+        if (current != 0) {
+            items.findItem(current).setChecked(true);
+        }
+    }
+
+    private boolean setFilePriority(HomeViewModel.FileSelection files, int id) {
+        if (id == R.id.priority_high_menu) {
+            files.setPriority(FilePriority.Type.HIGH);
+        } else if (id == R.id.priority_normal_menu) {
+            files.setPriority(FilePriority.Type.NORMAL);
+        } else if (id == R.id.priority_low_menu) {
+            files.setPriority(FilePriority.Type.LOW);
+        } else if (id == R.id.priority_ignore_menu) {
+            files.setPriority(FilePriority.Type.IGNORE);
+        } else {
+            return false;
+        }
+        return true;
     }
 
     /*
@@ -286,6 +347,9 @@ public class TopBar implements SharedPreferences.OnSharedPreferenceChangeListene
             viewModel.forceRecheckTorrents(ids);
         } else if (id == R.id.force_announce_menu) {
             viewModel.forceAnnounceTorrents(ids);
+        } else if (id == R.id.remove_menu) {
+            /* The same as the trash can */
+            viewModel.request(HomeViewModel.Action.DELETE);
         }
         return true;
     }

@@ -20,7 +20,6 @@
 package org.proninyaroslav.libretorrent.ui.detailtorrent.pages.files;
 
 import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -29,16 +28,15 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.MimeTypeMap;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
-import androidx.recyclerview.selection.MutableSelection;
-import androidx.recyclerview.selection.Selection;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.selection.StorageStrategy;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -53,15 +51,17 @@ import org.proninyaroslav.libretorrent.core.model.filetree.FilePriority;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
 import org.proninyaroslav.libretorrent.databinding.FragmentTorrentDetailsFilesBinding;
-import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsFragmentDirections;
 import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsViewModel;
+import org.proninyaroslav.libretorrent.ui.home.HomeViewModel;
 
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
@@ -76,11 +76,11 @@ public class TorrentsDetailsFilesFragment extends Fragment
 
     private static final String TAG_LIST_FILES_STATE = "list_files_state";
     private static final String SELECTION_TRACKER_ID = "selection_tracker_0";
-    private static final String KEY_CHANGE_PRIORITY_DIALOG_REQUEST = TAG + "_change_priority_dialog";
 
     private AppCompatActivity activity;
     private FragmentTorrentDetailsFilesBinding binding;
     private TorrentDetailsViewModel viewModel;
+    private HomeViewModel homeViewModel;
     private LinearLayoutManager layoutManager;
     private SelectionTracker<TorrentContentFileItem> selectionTracker;
     private TorrentContentFilesAdapter adapter;
@@ -93,28 +93,6 @@ public class TorrentsDetailsFilesFragment extends Fragment
         fragment.setArguments(new Bundle());
 
         return fragment;
-    }
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        setChangePriorityDialogListener();
-    }
-
-    private void setChangePriorityDialogListener() {
-        requireParentFragment().getParentFragmentManager().setFragmentResultListener(
-                KEY_CHANGE_PRIORITY_DIALOG_REQUEST,
-                this,
-                (requestKey, result) -> {
-                    var priorityType = (FilePriority.Type) result.getSerializable(
-                            ChangePriorityDialog.KEY_RESULT_PRIORITY
-                    );
-                    if (priorityType != null) {
-                        changePriority(priorityType);
-                    }
-                }
-        );
     }
 
     @Override
@@ -175,6 +153,7 @@ public class TorrentsDetailsFilesFragment extends Fragment
 
         var provider = new ViewModelProvider(requireParentFragment());
         viewModel = provider.get(TorrentDetailsViewModel.class);
+        homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
         binding.setViewModel(viewModel);
 
         layoutManager = new LinearLayoutManager(activity);
@@ -200,6 +179,12 @@ public class TorrentsDetailsFilesFragment extends Fragment
                 new TorrentContentFilesAdapter.KeyProvider(adapter),
                 new TorrentContentFilesAdapter.ItemLookup(binding.fileList),
                 StorageStrategy.createParcelableStorage(TorrentContentFileItem.class))
+                /*
+                 * It would select with a long press. Here a tap does that, and a long press opens
+                 * the file, see onItemClicked. So it only keeps what is selected.
+                 */
+                .withGestureTooltypes()
+                .withPointerTooltypes()
                 .withSelectionPredicate(new SelectionTracker.SelectionPredicate<>() {
                     @Override
                     public boolean canSetStateForKey(@NonNull TorrentContentFileItem key, boolean nextState) {
@@ -218,26 +203,10 @@ public class TorrentsDetailsFilesFragment extends Fragment
                 })
                 .build();
 
-        selectionTracker.addObserver(new SelectionTracker.SelectionObserver<>() {
-            @Override
-            public void onSelectionChanged() {
-                super.onSelectionChanged();
-                updateSelectionRow();
-            }
-
-            @Override
-            public void onSelectionRestored() {
-                super.onSelectionRestored();
-                updateSelectionRow();
-            }
-        });
-
         if (savedInstanceState != null) {
             selectionTracker.onRestoreInstanceState(savedInstanceState);
         }
         adapter.setSelectionTracker(selectionTracker);
-
-        initSelectionRow();
     }
 
     private void updateFileSize() {
@@ -281,19 +250,51 @@ public class TorrentsDetailsFilesFragment extends Fragment
         if (listFilesState != null && layoutManager != null) {
             layoutManager.onRestoreInstanceState(listFilesState);
         }
+        homeViewModel.setFileSelection(fileSelection);
+    }
+
+    @Override
+    public void onPause() {
+        homeViewModel.removeFileSelection(fileSelection);
+
+        super.onPause();
     }
 
     @Override
     public void onItemClicked(@NonNull TorrentContentFileItem item) {
-        if (item.path != null) {
-            /* Flattened search result: always a file */
+        if (isFile(item)) {
+            toggleSelection(item);
+        } else if (item.name.equals(BencodeFileTree.PARENT_DIR)) {
+            /* What can't be seen can't be changed */
+            selectionTracker.clearSelection();
+            viewModel.upToParentDirectory();
+        } else if (selectionTracker.hasSelection()) {
+            toggleSelection(item);
+        } else {
+            viewModel.chooseDirectory(item.name);
+        }
+    }
+
+    @Override
+    public boolean onItemLongClicked(@NonNull TorrentContentFileItem item) {
+        if (isFile(item)) {
             openFile(item);
         } else if (item.name.equals(BencodeFileTree.PARENT_DIR)) {
-            viewModel.upToParentDirectory();
-        } else if (!item.isFile) {
-            viewModel.chooseDirectory(item.name);
+            return false;
         } else {
-            openFile(item);
+            selectionTracker.select(item);
+        }
+        return true;
+    }
+
+    private static boolean isFile(TorrentContentFileItem item) {
+        /* A path: found by the search, always a file */
+        return item.path != null || item.isFile;
+    }
+
+    private void toggleSelection(TorrentContentFileItem item) {
+        if (!selectionTracker.deselect(item)) {
+            selectionTracker.select(item);
         }
     }
 
@@ -308,58 +309,46 @@ public class TorrentsDetailsFilesFragment extends Fragment
         updateFileSize();
     }
 
-    private void initSelectionRow() {
-        binding.selection.selectionPriority.setVisibility(View.VISIBLE);
-        binding.selection.selectionPriority.setOnClickListener((v) -> showPriorityDialog());
-        binding.selection.selectionClose.setOnClickListener((v) -> selectionTracker.clearSelection());
-        updateSelectionRow();
-    }
+    /*
+     * The menu of the bar sets the priority of the highlighted files
+     */
 
-    private void updateSelectionRow() {
-        int count = selectionTracker.getSelection().size();
-        binding.selection.getRoot().setVisibility(count == 0 ? View.GONE : View.VISIBLE);
-        binding.selection.selectionCount.setText(getString(R.string.items_selected, count));
-    }
-
-    private void showPriorityDialog() {
-        if (!isAdded()) {
-            return;
+    private final HomeViewModel.FileSelection fileSelection = new HomeViewModel.FileSelection() {
+        @Override
+        public boolean isEmpty() {
+            return !selectionTracker.hasSelection();
         }
-        var selections = new MutableSelection<TorrentContentFileItem>();
-        selectionTracker.copySelection(selections);
-        boolean searchMode = viewModel.isSearchActive();
 
-        disposables.add(Observable.fromIterable(selections)
-                .toList()
-                .subscribe((items) -> {
-                    var priority = searchMode
-                            ? viewModel.getFilesPriorityByIndex(indexesOf(items))
-                            : viewModel.getFilesPriority(namesOf(items));
-                    var action = TorrentDetailsFragmentDirections.actionOpenChangePriorityDialog(
-                            KEY_CHANGE_PRIORITY_DIALOG_REQUEST,
-                            priority
-                    );
-                    NavHostFragment.findNavController(this).navigate(action);
-                })
-        );
+        @NonNull
+        @Override
+        public FilePriority.Type getPriority() {
+            var items = getSelectedItems();
+            return (viewModel.isSearchActive()
+                    ? viewModel.getFilesPriorityByIndex(indexesOf(items))
+                    : viewModel.getFilesPriority(namesOf(items))).getType();
+        }
+
+        @Override
+        public void setPriority(@NonNull FilePriority.Type priority) {
+            changePriority(priority);
+        }
+    };
+
+    private List<TorrentContentFileItem> getSelectedItems() {
+        var items = new ArrayList<TorrentContentFileItem>();
+        selectionTracker.getSelection().forEach(items::add);
+        return items;
     }
 
     private void changePriority(FilePriority.Type priorityType) {
         var priority = new FilePriority(priorityType);
-        MutableSelection<TorrentContentFileItem> selections = new MutableSelection<>();
-        selectionTracker.copySelection(selections);
-        boolean searchMode = viewModel.isSearchActive();
-
-        disposables.add(Observable.fromIterable(selections)
-                .toList()
-                .subscribe((items) -> {
-                    if (searchMode) {
-                        viewModel.applyPriorityByIndex(indexesOf(items), priority);
-                    } else {
-                        viewModel.applyPriority(namesOf(items), priority);
-                    }
-                }));
-
+        var items = getSelectedItems();
+        if (viewModel.isSearchActive()) {
+            viewModel.applyPriorityByIndex(indexesOf(items), priority);
+        } else {
+            viewModel.applyPriority(namesOf(items), priority);
+        }
+        updateFileSize();
         selectionTracker.clearSelection();
     }
 
@@ -372,16 +361,34 @@ public class TorrentsDetailsFilesFragment extends Fragment
     }
 
     private void openFile(TorrentContentFileItem item) {
+        boolean isUnfinished = item.receivedBytes < item.size && isMedia(item.name);
+        if (isUnfinished && item.receivedBytes == 0) {
+            showMessage(R.string.file_not_downloaded);
+            return;
+        }
+        if (isUnfinished && !(viewModel.mutableParams.isSequentialDownload()
+                && viewModel.mutableParams.isFirstLastPiecePriority())) {
+            /* A player needs the start of the file, often its end too, and then one piece after the other */
+            showMessage(R.string.file_needs_sequential);
+            return;
+        }
+
         var pathSingle = item.path != null
                 ? viewModel.getFilePathByIndex(item.index)
                 : viewModel.getFilePath(item.name);
 
         disposables.add(pathSingle
+                .map((path) -> {
+                    if (isUnfinished && !hasStart(path)) {
+                        throw new FileNotFoundException("No data yet at the start of " + path);
+                    }
+                    return path;
+                })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         (path) -> openFile(item.name, path),
-                        this::handleOpenFileError
+                        (err) -> handleOpenFileError(item, err)
                 ));
     }
 
@@ -393,13 +400,39 @@ public class TorrentsDetailsFilesFragment extends Fragment
         startActivity(viewModel.makeOpenFileIntent(fileName, path));
     }
 
-    private void handleOpenFileError(Throwable err) {
+    private static boolean isMedia(String name) {
+        var type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
+        return type != null && (type.startsWith("video/") || type.startsWith("audio/"));
+    }
+
+    /*
+     * What isn't downloaded yet reads as zeros. No video or audio file begins with that many
+     */
+
+    private boolean hasStart(Uri path) throws IOException {
+        try (var stream = activity.getContentResolver().openInputStream(path)) {
+            for (int i = 0; stream != null && i < 64; i++) {
+                if (stream.read() > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void handleOpenFileError(TorrentContentFileItem item, Throwable err) {
         Log.e(TAG, "Unable to open file: " + Log.getStackTraceString(err));
-        Snackbar.make(
-                activity,
-                binding.coordinatorLayout,
-                getString(R.string.unable_to_open_file),
-                Utils.MESSAGE_TIME
-        ).show();
+        showMessage(!(err instanceof FileNotFoundException) ? R.string.unable_to_open_file
+                : item.receivedBytes < item.size ? R.string.file_not_downloaded
+                : R.string.file_gone);
+    }
+
+    private void showMessage(@StringRes int text) {
+        Snackbar.make(activity, binding.coordinatorLayout, getString(text),
+                        text == R.string.file_needs_sequential ? Utils.MESSAGE_TIME + 2000 : Utils.MESSAGE_TIME)
+                /* Never cut off, on a phone neither */
+                .setTextMaxLines(6)
+                .show();
     }
 }

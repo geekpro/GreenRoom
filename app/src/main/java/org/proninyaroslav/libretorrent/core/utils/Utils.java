@@ -114,10 +114,10 @@ import javax.net.ssl.X509TrustManager;
  */
 
 public class Utils {
-    /* How long messages at the bottom of the screen stay, in ms */
     /* The details fit beside the list from this width on, in dp */
     private static final int MIN_WIDE_WINDOW = 680;
-    public static final int MESSAGE_TIME = 4000;
+    /* How long messages at the bottom of the screen stay, in ms */
+    public static final int MESSAGE_TIME = 6000;
 
     private static final String TAG = Utils.class.getSimpleName();
 

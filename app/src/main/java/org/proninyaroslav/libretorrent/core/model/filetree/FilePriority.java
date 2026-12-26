@@ -30,7 +30,7 @@ public class FilePriority implements Serializable {
     private final int priority;
     private final Type type;
 
-    public enum Type {MIXED, IGNORE, NORMAL, HIGH}
+    public enum Type {MIXED, IGNORE, LOW, NORMAL, HIGH}
 
     public FilePriority(Priority priority) {
         this.priority = priority.value();
@@ -53,7 +53,8 @@ public class FilePriority implements Serializable {
     public static Type typeFrom(Priority priority) {
         return switch (priority) {
             case IGNORE -> Type.IGNORE;
-            case LOW, TWO, THREE, DEFAULT, FIVE, SIX -> Type.NORMAL;
+            case LOW, TWO, THREE -> Type.LOW;
+            case DEFAULT, FIVE, SIX -> Type.NORMAL;
             case TOP_PRIORITY -> Type.HIGH;
         };
     }
@@ -61,6 +62,7 @@ public class FilePriority implements Serializable {
     private static int priorityFrom(Type type) {
         return switch (type) {
             case IGNORE -> Priority.IGNORE.value();
+            case LOW -> Priority.LOW.value();
             case NORMAL -> Priority.DEFAULT.value();
             case HIGH -> Priority.TOP_PRIORITY.value();
             default -> -1;

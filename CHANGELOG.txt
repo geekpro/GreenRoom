@@ -3,6 +3,36 @@ GreenRoom changelog
 Newest version first. GreenRoom is based on LibreTorrent 4.1.1 (GPLv3).
 
 
+1.1.1 (December 26, 2026)
+-------------------------
+New
+- Files: tap files to highlight them, as many as you want, and tap again to remove the highlight. A long press opens a file.
+  Before, a quick tap opened it and holding it highlighted it.
+- Files: the priority of highlighted files is set in the three-dot menu, under "Set file priority". The row with
+  "Set priority" and the X above the files is gone. Low is new: such a file is downloaded, but less urgently than the others.
+  Ignore means it is not downloaded.
+- The three-dot menu has "Remove torrent". It does the same as the trash can.
+- Files: a video or audio file can be played while it is downloading, if "Sequential download" and "Download first and last
+  pieces first" are enabled in the Info tab. Opening an unfinished one without them says so, instead of a player that opens
+  and closes again.
+
+Changed
+- The total speeds in the menu bar have arrows: download with an arrow down, upload with an arrow up.
+- Notification: no time remaining. The speeds look like in the menu bar, download | upload.
+- Notification: Pause all and Resume all show what happened, "All paused" or "All resumed", on the button and in the title.
+  The buttons are green.
+- Tapping the torrent whose details are open closes the details, like the panel button.
+- The trash can is only there while a torrent is checked.
+- The highlight of selected files is as bright as the one of the selected torrent.
+- Trackers and Peers show the GreenRoom crosshairs while there is nothing to list. Peers says if the app is attempting to
+  reconnect or if the torrent is paused.
+- Messages at the bottom of the screen stay for 6 seconds instead of 4.
+- A file that can't be opened says why: insufficient data downloaded, or moved or deleted.
+- Settings: "Play a sound when a download completes" can be turned off. It is on, as before.
+- Settings: Appearance is at the top, with UI mode, tile size, how often the numbers update and the total speeds. What happens
+  when downloads finish has its own heading.
+
+
 1.1.0 (December 25, 2026)
 -------------------------
 Fixed

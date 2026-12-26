@@ -22,10 +22,12 @@ package org.proninyaroslav.libretorrent.ui.home;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import org.proninyaroslav.libretorrent.core.model.filetree.FilePriority;
 import org.proninyaroslav.libretorrent.core.model.TorrentEngine;
 import org.proninyaroslav.libretorrent.core.model.TorrentInfoProvider;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentListState;
@@ -53,6 +55,16 @@ public class HomeViewModel extends AndroidViewModel {
     public record Selection(int total, int checked) {
     }
 
+    /* The highlighted files in the details, for the menu of the bar */
+    public interface FileSelection {
+        boolean isEmpty();
+
+        @NonNull
+        FilePriority.Type getPriority();
+
+        void setPriority(@NonNull FilePriority.Type priority);
+    }
+
     /* Ids of the checked torrents, used only in the UI thread */
     final Set<String> selectedIds = new LinkedHashSet<>();
     private final MutableLiveData<Selection> selection = new MutableLiveData<>(new Selection(0, 0));
@@ -60,6 +72,9 @@ public class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> infoPane = new MutableLiveData<>(false);
     /* The tab of the details that was open last */
     private int detailsPage = 0;
+    /* Only while the list of files is on the screen */
+    @Nullable
+    private FileSelection fileSelection;
     private final PublishSubject<Action> actions = PublishSubject.create();
 
     private final TorrentInfoProvider stateProvider;
@@ -120,6 +135,22 @@ public class HomeViewModel extends AndroidViewModel {
 
     public void setDetailsPage(int page) {
         detailsPage = page;
+    }
+
+    @Nullable
+    public FileSelection getFileSelection() {
+        return fileSelection;
+    }
+
+    public void setFileSelection(@NonNull FileSelection selection) {
+        fileSelection = selection;
+    }
+
+    /* The list of another torrent may already be there */
+    public void removeFileSelection(@NonNull FileSelection selection) {
+        if (fileSelection == selection) {
+            fileSelection = null;
+        }
     }
 
     public void setPaused(@NonNull List<String> ids, boolean paused) {

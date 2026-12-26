@@ -24,18 +24,21 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.util.Log;
+import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import org.proninyaroslav.libretorrent.R;
+import org.proninyaroslav.libretorrent.core.model.data.TorrentStateCode;
 import org.proninyaroslav.libretorrent.core.model.data.PeerInfo;
 import org.proninyaroslav.libretorrent.core.utils.Utils;
 import org.proninyaroslav.libretorrent.core.utils.WindowInsetsSide;
@@ -45,6 +48,7 @@ import org.proninyaroslav.libretorrent.ui.detailtorrent.TorrentDetailsViewModel;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -177,16 +181,34 @@ public class TorrentDetailsPeersFragment extends Fragment
      */
 
     private Disposable subscribe(boolean onlyOnce) {
-        var items = viewModel.observePeers();
+        /* The state too: without any peers only the text can change */
+        var items = Flowable.combineLatest(
+                viewModel.observePeers(),
+                viewModel.observeTorrentInfo().map((info) -> info.stateCode).distinctUntilChanged(),
+                (peers, state) -> new Pair<>(
+                        peers.stream().map(PeerItem::new).collect(Collectors.toList()), state));
         return (onlyOnce ? items.take(1) : items)
                 .subscribeOn(Schedulers.io())
-                .map((list) -> list.stream().map(PeerItem::new).collect(Collectors.toList()))
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe((list) -> {
-                    binding.emptyViewPeerList.setText(R.string.peer_list_nobody);
+                .subscribe((pair) -> {
+                    var list = pair.first;
+                    binding.emptyViewPeerList.setText(getNobodyText(pair.second));
                     adapter.submitList(list);
                     showSummary(list);
                 }, (e) -> Log.e(TAG, "Unable to get the list", e));
+    }
+
+    /*
+     * Nobody is called while the torrent is paused
+     */
+
+    @StringRes
+    private static int getNobodyText(TorrentStateCode state) {
+        return switch (state) {
+            case PAUSED -> R.string.peer_list_paused;
+            case DOWNLOADING, DOWNLOADING_METADATA, SEEDING -> R.string.peer_list_reconnecting;
+            default -> R.string.peer_list_nobody;
+        };
     }
 
     /*

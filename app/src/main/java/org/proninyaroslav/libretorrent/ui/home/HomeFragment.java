@@ -599,7 +599,12 @@ public class HomeFragment extends AbstractListDetailFragment {
     private final TorrentListAdapter.ClickListener torrentClickListener = new TorrentListAdapter.ClickListener() {
         @Override
         public void onItemClicked(@NonNull TorrentListItem item) {
-            openTorrentDetails(item.torrentId);
+            if (isInfoPaneShown() && item.torrentId.equals(getOpenTorrentId())) {
+                /* The second tap closes it, like the button in the bar */
+                setInfoPane(false);
+            } else {
+                openTorrentDetails(item.torrentId);
+            }
         }
 
         @Override

@@ -19,6 +19,7 @@
 
 package org.proninyaroslav.libretorrent.ui.detailtorrent.pages.files;
 
+import android.content.res.ColorStateList;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -113,11 +114,18 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
         private TorrentContentFileItem selectionKey;
         private boolean isSelected;
         private boolean hasSelection;
+        private final ColorStateList background;
+        private final ColorStateList selectedBackground;
 
         public ViewHolder(ItemTorrentContentFileBinding binding) {
             super(binding.getRoot());
 
             this.binding = binding;
+            background = binding.card.getCardBackgroundColor();
+            selectedBackground = ColorStateList.valueOf(
+                    itemView.getContext().getColor(R.color.torrent_highlight));
+            /* Some devices lose what has to be trimmed to the round outline, see TorrentListAdapter */
+            binding.card.setClipToOutline(false);
         }
 
         void bind(TorrentContentFileItem item, ClickListener listener) {
@@ -131,13 +139,18 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
              * announced as "not selected" even though it's unrelated to the
              * actual download-priority checkbox next to it.
              */
-            binding.card.setCheckable(hasSelection);
+            /* The card ignores setChecked(false) if it isn't checkable anymore */
+            binding.card.setCheckable(true);
             binding.card.setChecked(isSelected);
+            binding.card.setCheckable(hasSelection);
+            /* As bright as in the list of torrents */
+            binding.card.setCardBackgroundColor(isSelected ? selectedBackground : background);
             itemView.setOnClickListener((v) -> {
-                if (!isSelected && listener != null) {
+                if (listener != null) {
                     listener.onItemClicked(item);
                 }
             });
+            itemView.setOnLongClickListener((v) -> listener != null && listener.onItemLongClicked(item));
             binding.priority.setOnClickListener((v) -> {
                 if (listener != null) {
                     listener.onItemCheckedChanged(item, binding.priority.isChecked());
@@ -183,6 +196,7 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
 
                 String priority = switch (item.priority.getType()) {
                     case NORMAL -> context.getString(R.string.file_priority_normal);
+                    case LOW -> context.getString(R.string.priority_low);
                     case IGNORE -> context.getString(R.string.file_priority_low);
                     case MIXED -> context.getString(R.string.file_priority_mixed);
                     case HIGH -> context.getString(R.string.file_priority_high);
@@ -223,6 +237,8 @@ public class TorrentContentFilesAdapter extends ListAdapter<TorrentContentFileIt
 
     public interface ClickListener {
         void onItemClicked(@NonNull TorrentContentFileItem item);
+
+        boolean onItemLongClicked(@NonNull TorrentContentFileItem item);
 
         void onItemCheckedChanged(@NonNull TorrentContentFileItem item, boolean selected);
     }

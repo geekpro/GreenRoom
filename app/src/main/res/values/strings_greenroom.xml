@@ -5,6 +5,7 @@
     <string name="tile_speeds" translatable="false">↓ %1$s/s   ↑ %2$s/s</string>
     <string name="tile_select" translatable="false">Select %1$s</string>
     <string name="remove" translatable="false">Remove</string>
+    <string name="remove_torrent" translatable="false">Remove torrent</string>
     <string name="remove_unfinished_title" translatable="false">Remove unfinished?</string>
     <string name="remove_unfinished_one" translatable="false">“%1$s” has not finished downloading.</string>
     <plurals name="remove_unfinished_many" translatable="false">
@@ -45,9 +46,11 @@
         <item>light</item>
         <item>dark</item>
     </string-array>
-    <string name="settings_group_list" translatable="false">Torrent list</string>
-    <string name="settings_tile_size" translatable="false">Tile size</string>
+    <string name="settings_group_finished" translatable="false">When downloads finish</string>
+    <string name="settings_tile_size" translatable="false">Torrent list tile size</string>
     <string name="settings_refresh" translatable="false">Update numbers every</string>
+    <string name="settings_finished_sound" translatable="false">Play a sound when a download completes</string>
+    <string name="settings_finished_sound_summary" translatable="false">The notification appears either way</string>
     <string name="settings_remove_when_seeding" translatable="false">Remove from list when seeding begins</string>
     <string name="settings_remove_when_seeding_summary" translatable="false">Stops seeding and keeps the files</string>
     <string name="settings_group_power" translatable="false">Power</string>
@@ -104,6 +107,10 @@
     <string name="info_pane_hide" translatable="false">Hide details</string>
     <string name="exit_app" translatable="false">Exit GreenRoom</string>
     <string name="set_priority" translatable="false">Set priority</string>
+    <string name="file_not_downloaded" translatable="false">Can\'t open file. Insufficient data downloaded.</string>
+    <string name="file_needs_sequential" translatable="false">To play while downloading, enable both switches under Options in the Info tab.</string>
+    <string name="file_gone" translatable="false">Can\'t open file. It may have been moved or deleted.</string>
+    <string name="set_file_priority" translatable="false">Set file priority</string>
     <string name="priority_high" translatable="false">High</string>
     <string name="priority_normal" translatable="false">Normal</string>
     <string name="priority_low" translatable="false">Low</string>
@@ -140,10 +147,20 @@
     <string name="info_session_port" translatable="false">Listening port: %1$s</string>
     <string name="settings_shutdown_complete" translatable="false">Shut down when all active downloads complete</string>
     <string name="settings_shutdown_complete_summary" translatable="false">Paused torrents don\'t count</string>
-    <string name="settings_show_total_speeds" translatable="false">Show total upload/download speed in the menu bar</string>
+    <string name="settings_show_total_speeds" translatable="false">Show total torrent speeds in the menu bar</string>
     <string name="exit" translatable="false">Exit</string>
+    <string name="notify_downloading" translatable="false">%1$d%% \u2022 %2$s \u2022 %3$s</string>
+    <string name="notify_downloading_single" translatable="false">%1$d%% \u2022 %2$s</string>
+    <string name="notify_seeding" translatable="false">%1$s \u2022 %2$s \u2022 %3$s</string>
+    <string name="notify_total" translatable="false">%1$s \u2022 %2$s</string>
+    <string name="notify_pausing" translatable="false">Pausing\u2026</string>
+    <string name="notify_all_paused" translatable="false">All paused</string>
+    <string name="notify_resuming" translatable="false">Resuming\u2026</string>
+    <string name="notify_all_resumed" translatable="false">All resumed</string>
     <string name="peer_speeds" translatable="false">↓ %1$s/s   ↑ %2$s/s</string>
-    <string name="peer_list_nobody" translatable="false">Not connected to anyone. Peers that were found but don\'t answer are tried again.</string>
+    <string name="peer_list_nobody" translatable="false">No peers connected</string>
+    <string name="peer_list_paused" translatable="false">Paused. No peers connected</string>
+    <string name="peer_list_reconnecting" translatable="false">No peers connected. Attempting to reconnect\u2026</string>
     <plurals name="peers_summary" translatable="false">
         <item quantity="one">%1$d peer, %2$d encrypted</item>
         <item quantity="other">%1$d peers, %2$d encrypted</item>

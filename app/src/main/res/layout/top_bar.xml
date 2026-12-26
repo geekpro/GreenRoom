@@ -49,6 +49,7 @@
             android:id="@+id/bar_delete"
             style="@style/App.TopBarButton"
             android:contentDescription="@string/remove"
+            android:visibility="invisible"
             app:icon="@drawable/ic_delete_24px" />
 
         <com.google.android.material.button.MaterialButton

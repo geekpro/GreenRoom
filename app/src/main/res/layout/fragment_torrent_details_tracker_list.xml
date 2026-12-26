@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginBottom="?attr/actionBarSize"
-        app:icon="@drawable/ic_lists_24px"
+        app:icon="@drawable/ic_logo"
         app:text="@string/tracker_list_empty"
         tools:visibility="gone" />
 </RelativeLayout>

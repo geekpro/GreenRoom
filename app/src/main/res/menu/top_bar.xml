@@ -18,6 +18,10 @@
                         android:title="@string/priority_normal" />
                     <item android:id="@+id/priority_low_menu"
                         android:title="@string/priority_low" />
+                    <!-- Only for files -->
+                    <item android:id="@+id/priority_ignore_menu"
+                        android:title="@string/file_priority_low"
+                        android:visible="false" />
                 </group>
             </menu>
         </item>
@@ -25,6 +29,8 @@
             android:title="@string/force_recheck_torrent" />
         <item android:id="@+id/force_announce_menu"
             android:title="@string/force_announce_torrent" />
+        <item android:id="@+id/remove_menu"
+            android:title="@string/remove_torrent" />
     </group>
     <item android:id="@+id/exit_menu"
         android:title="@string/exit_app" />
