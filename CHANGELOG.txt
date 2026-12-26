@@ -3,6 +3,13 @@ GreenRoom changelog
 Newest version first. GreenRoom is based on LibreTorrent 4.1.1 (GPLv3).
 
 
+1.1.0 (December 25, 2026)
+-------------------------
+Fixed
+- The highlight of the selected torrent could flicker or lose pieces on some tablets, in Light and Dark mode, upright and
+  sideways. Android trimmed the tile to its round outline, and some devices lose what has to be trimmed. The tile isn't
+  trimmed anymore and looks the same as before. (1.0.8 and 1.0.9 were test versions and were not released.)
+
 1.0.7 (December 25, 2026)
 -------------------------
 Fixed

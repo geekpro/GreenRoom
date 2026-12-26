@@ -150,6 +150,11 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             name = view.findViewById(R.id.name);
             error = view.findViewById(R.id.error);
             status = view.findViewById(R.id.status_line);
+            /*
+             * A card trims all it shows to its round outline. Nothing here needs that, and a Galaxy
+             * Tab S2 (Android 11) now and then loses whatever has to be trimmed: the highlight
+             */
+            card.setClipToOutline(false);
             cardBackground = card.getCardBackgroundColor();
             openBackground = view.getContext().getColor(R.color.torrent_highlight);
 
