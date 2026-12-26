@@ -534,6 +534,9 @@ These points are in **no** changelog entry:
 
 ## 12. Open for macOS
 
+**Settled since December 26, 2026.** The Mac version is in `macos/`. What was decided and what differs is in `macos/PORTING.md`. The questions
+below are kept for a Windows version.
+
 Nobody has decided these. Ask the owner, one plain question at a time, with a recommendation. Settle the first three before writing code.
 
 1. **Where the code goes.** For Windows a repository of its own was suggested, because the update reminder in the README watches this repository's releases and
