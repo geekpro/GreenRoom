@@ -1,0 +1,59 @@
+#!/bin/bash
+# Builds GreenRoom.app, and with "dmg" also the disk image and its SHA-256. Needs only Apple's command line tools.
+#   ./build.sh          build/GreenRoom.app
+#   ./build.sh dmg      dist/GreenRoom_VERSION_macOS.dmg and .dmg.sha256
+set -euo pipefail
+cd "$(dirname "$0")"
+VERSION=$(sed -n 's/.*let version = "\(.*\)"/\1/p' Sources/Engine/Basics.swift)
+APP=build/GreenRoom.app
+LT=deps/libtorrent-rasterbar-2.1.3
+
+[ -f deps/install/lib/libtorrent-rasterbar.a ] || ./deps.sh
+
+# Without the prefix maps the paths of this computer would be in the app
+swift build -c release --scratch-path build/spm --product GreenRoom \
+    -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcxx "-ffile-prefix-map=$PWD=."
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp build/spm/release/GreenRoom "$APP/Contents/MacOS/"
+strip -x "$APP/Contents/MacOS/GreenRoom"
+sed "s/VERSION/$VERSION/" Resources/Info.plist > "$APP/Contents/Info.plist"
+plutil -lint -s "$APP/Contents/Info.plist"
+
+rm -rf build/GreenRoom.iconset && mkdir -p build/GreenRoom.iconset
+swiftc -parse-as-library -o build/make_icon Resources/icon.swift Sources/App/Logo.swift
+build/make_icon build/GreenRoom.iconset
+iconutil -c icns -o "$APP/Contents/Resources/GreenRoom.icns" build/GreenRoom.iconset
+
+# The licenses of everything that is inside
+cp ../LICENSE.md "$APP/Contents/Resources/LICENSE.txt"
+{
+    echo "GreenRoom is licensed under the GNU General Public License, version 3 or later. See LICENSE.txt."
+    echo "It contains the following libraries."
+    license() { printf '\n\n======== %s ========\n\n' "$1"; cat "$2"; }
+    license "libtorrent 2.1.3" $LT/COPYING
+    license "libtorrent: further notices" $LT/LICENSE
+    license "Boost 1.90.0" deps/boost-1.90.0/LICENSE_1_0.txt
+    license "OpenSSL 3.5.10, and Material Symbols (the icons, by Google)" deps/openssl-3.5.10/LICENSE.txt
+    license "libdatachannel" $LT/deps/libdatachannel/LICENSE
+    license "libjuice" $LT/deps/libdatachannel/deps/libjuice/LICENSE
+    license "usrsctp" $LT/deps/libdatachannel/deps/usrsctp/LICENSE.md
+    license "plog" $LT/deps/libdatachannel/deps/plog/LICENSE
+} > "$APP/Contents/Resources/Licenses.txt"
+
+# Ad hoc: no Apple developer account
+codesign --force --sign - "$APP"
+codesign --verify --strict "$APP"
+echo "$APP $VERSION"
+
+[ "${1:-}" = dmg ] || exit 0
+NAME=GreenRoom_${VERSION}_macOS.dmg
+rm -rf build/dmg && mkdir -p build/dmg dist
+cp -R "$APP" build/dmg/
+ln -s /Applications build/dmg/Applications
+cp Resources/Read_me_first.txt build/dmg/
+rm -f "dist/$NAME" "dist/$NAME.sha256"
+hdiutil create -quiet -volname "GreenRoom $VERSION" -srcfolder build/dmg -fs HFS+ -format UDZO -imagekey zlib-level=9 "dist/$NAME"
+rm -rf build/dmg
+(cd dist && shasum -a 256 "$NAME" | tee "$NAME.sha256")
