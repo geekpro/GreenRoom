@@ -23,7 +23,7 @@ for your device:
 
 | Your device | File |
 | --- | --- |
-| Android tablet or phone, Android 8 or newer | `GreenRoom_VERSION.apk` |
+| Android tablet or phone, Android 9 or newer | `GreenRoom_VERSION.apk` |
 | Mac with Apple Silicon (M1 or newer), macOS 27 or newer | `GreenRoom_VERSION_macOS.dmg` |
 
 A new version installs over the old one and keeps your torrents and settings.
