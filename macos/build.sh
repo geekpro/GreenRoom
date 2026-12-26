@@ -49,6 +49,7 @@ echo "$APP $VERSION"
 
 [ "${1:-}" = dmg ] || exit 0
 NAME=GreenRoom_${VERSION}_macOS.dmg
+# The disk itself keeps the normal drive icon. With the app's icon it looks like the installed app on the desktop
 # Only for the layout of the window
 PY=deps/dmg/venv/bin/python3
 [ -x "$PY" ] || { python3 -m venv deps/dmg/venv; "$PY" -m pip install -q ds-store==1.3.1 mac-alias==2.2.2; }
@@ -56,7 +57,6 @@ PY=deps/dmg/venv/bin/python3
 rm -rf build/dmg && mkdir -p build/dmg/.background dist
 cp -R "$APP" build/dmg/
 ln -s /Applications build/dmg/Applications
-cp "$APP/Contents/Resources/GreenRoom.icns" build/dmg/.VolumeIcon.icns
 swiftc -parse-as-library -o build/make_window Resources/dmg_window.swift
 build/make_window build
 tiffutil -cathidpicheck build/background1.png build/background2.png -out build/dmg/.background/background.tiff 2>/dev/null
@@ -65,7 +65,6 @@ rm -f "dist/$NAME" "dist/$NAME.sha256" build/draft.dmg
 hdiutil create -quiet -volname GreenRoom -srcfolder build/dmg -fs HFS+ -format UDRW build/draft.dmg
 VOLUME=$(hdiutil attach -nobrowse -noautoopen build/draft.dmg 2>/dev/null | sed -n 's|.*\(/Volumes/.*\)|\1|p')
 "$PY" Resources/dmg_layout.py "$VOLUME"
-SetFile -a C "$VOLUME"
 sync
 hdiutil detach -quiet "$VOLUME"
 hdiutil convert -quiet build/draft.dmg -format UDZO -imagekey zlib-level=9 -o "dist/$NAME"

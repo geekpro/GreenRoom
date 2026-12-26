@@ -25,5 +25,5 @@ with DSStore.open(os.path.join(volume, ".DS_Store"), "w+") as store:
     store["GreenRoom.app"]["Iloc"] = (170, 188)
     store["Applications"]["Iloc"] = (470, 188)
     # Only visible for people who let Finder show hidden files: outside of the window
-    for hidden in (".background", ".DS_Store", ".VolumeIcon.icns", ".fseventsd", ".Trashes"):
+    for hidden in (".background", ".DS_Store", ".fseventsd", ".Trashes"):
         store[hidden]["Iloc"] = (170, 900)
