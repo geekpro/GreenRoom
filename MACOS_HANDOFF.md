@@ -539,8 +539,8 @@ below are kept for a Windows version.
 
 Nobody has decided these. Ask the owner, one plain question at a time, with a recommendation. Settle the first three before writing code.
 
-1. **Where the code goes.** For Windows a repository of its own was suggested, because the update reminder in the README watches this repository's releases and
-   could confuse the two. The owner agreed to follow that for Windows. For macOS nothing was said.
+1. **Where the code goes.** Settled for Windows too: in this repository, like macOS. The Windows version is an `.exe` in the same releases as
+   the Android and Mac files, and "Which file do I need?" gets a line for it. An earlier suggestion of a repository of its own is dropped.
 2. **How it is built.** Native (Swift with libtorrent) or Java with the existing engine code. The Android interface can't be reused in either
    case. The engine rules of section 8 apply to both.
 3. **Which macOS versions and which Macs** (Apple chips only, or Intel too).
