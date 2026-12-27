@@ -1,6 +1,6 @@
 # From Android to macOS
 
-GreenRoom for macOS has everything the Android version with the same number has. This file lists what had to be
+GreenRoom for macOS has everything Android 1.1.1 has. This file lists what had to be
 different, and what each Mac version changed.
 
 ## Different on purpose
@@ -38,6 +38,12 @@ Only what belongs to the phone: the permanent notification with its buttons, the
 all files, and the layouts for turning the device. The settings are the same, with the same defaults.
 
 ## Changes
+
+### 1.1.2
+
+**Fixed**
+- "Shut down when all active downloads complete": the window disappeared, but GreenRoom didn't end. It stayed in the
+  background and couldn't be opened again until it was forced to quit. All downloads were saved.
 
 ### 1.1.1
 

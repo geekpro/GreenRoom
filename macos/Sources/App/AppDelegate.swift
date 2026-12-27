@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         engine.onEvent = { [unowned self] in if !isQuitting { notifier.handle($0) } }
         engine.onFinished = { [unowned self] in notifier.finished($0) }
-        engine.onAllCompleted = { NSApp.terminate(nil) }
+        engine.onAllCompleted = { Self.onRunLoop { NSApp.terminate(nil) } }
         engine.settings.observe { [weak self] key in if key == .uiMode { DispatchQueue.main.async { self?.applyUIMode() } } }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [engine] _ in
             engine.wake()
@@ -163,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         power.stop()
         var isDone = false
         func finish() {
-            DispatchQueue.main.async {
+            Self.onRunLoop {
                 if isDone { return }
                 isDone = true
                 self.startAgain()
@@ -176,6 +176,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             finish()
         }
         return .terminateLater
+    }
+
+    /// Quitting must not depend on the main queue. "terminate" waits inside itself for the reply, and when it was called from the
+    /// main queue, nothing else in that queue runs until it returns. The reply would never come (1.1.1 stayed open like that)
+    private static func onRunLoop(_ action: @escaping () -> Void) {
+        RunLoop.main.perform(inModes: [.common, .default, .modalPanel, .eventTracking], block: action)
+        CFRunLoopWakeUp(CFRunLoopGetMain())
     }
 
     /// macOS only tells the old process about it, and it is about to end. So a new one starts right after that

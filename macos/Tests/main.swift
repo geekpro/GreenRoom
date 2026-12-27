@@ -230,7 +230,7 @@ func testMagnetAndCreate() {
         do { try creator.build { p in progress.use { $0 = max($0, p) } } } catch { check(false, "\(error)"); continue }
         let data = try! Data(contentsOf: target)
         let info = MetaInfo(try! GRInfo(torrentData: data))
-        check(info.files.count == (version == .v1Only ? 1 : 2) && info.createdBy == "GreenRoom 1.1.1" && info.comment == creator.comment, "\(version): \(info.files.map(\.path)), \(info.fileCount) entries, \(progress.copy) %")
+        check(info.files.count == (version == .v1Only ? 1 : 2) && info.createdBy == "GreenRoom \(App.version)" && info.comment == creator.comment, "\(version): \(info.files.map(\.path)), \(info.fileCount) entries, \(progress.copy) %")
         let result = background { () -> Result<String, AddError>? in
             let answer = Locked<Result<String, AddError>?>(nil)
             seeder.engine.addTorrentFile(at: target, folder: seeder.downloads.path) { a in answer.use { $0 = a } }
@@ -307,7 +307,7 @@ func testEncryption() {
 // MARK: - Recovery
 
 func testStall() {
-    var swarm = Swarm("swarm.py", [1, 4, 60, 2000])
+    var swarm = Swarm("swarm.py", [1, 4, 120, 2000])
     let client = Client("stall", minute: 1.5)
     client.add(swarm.torrent("t1"))
     check(wait(25) { (client.list.first?.receivedBytes ?? 0) > 2_000_000 }, "downloading")
@@ -317,7 +317,7 @@ func testStall() {
     check(client[id]!.peerSearch != .none, "looking for peers")
     check(wait(35) { client[id]!.peerSearch == .noAnswer || client[id]!.peerSearch == .peersFound }, "result: \(client[id]!.peerSearch)")
     let received = client[id]!.receivedBytes
-    swarm = Swarm("swarm.py", [1, 4, 60, 2000], ports: swarm.ports)
+    swarm = Swarm("swarm.py", [1, 4, 120, 2000], ports: swarm.ports)
     check(wait(60) { client[id]!.receivedBytes > received + 1_000_000 }, "goes on by itself when they are back")
     check(wait(6) { !client[id]!.stalled }, "not stalled anymore")
     /* The recovery notices it within 5 seconds, and then clears the result of its own search */
@@ -329,7 +329,7 @@ func testStall() {
     /* Waking up */
     let wake = client[id]!.receivedBytes
     client.engine.wake()
-    check(wait(20) { client[id]!.receivedBytes > wake + 6_000_000 }, "goes on after waking up")
+    check(wait(20) { client[id]!.receivedBytes > wake + 6_000_000 }, "goes on after waking up: \(wake) then \(client[id]!.receivedBytes) of \(client[id]!.totalBytes), \(client[id]!.state)")
     client.stop()
     swarm.stop()
 }

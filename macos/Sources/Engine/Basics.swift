@@ -40,7 +40,7 @@ public enum Log {
 
 public enum App {
     public static let name = "GreenRoom"
-    public static let version = "1.1.1"
+    public static let version = "1.1.2"
     /// Larger files were chosen by mistake, for example a movie
     public static let maxTorrentFileSize = 16 * 1024 * 1024
 }

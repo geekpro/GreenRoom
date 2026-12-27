@@ -1,7 +1,7 @@
 # GreenRoom for macOS
 
 A native Mac version of GreenRoom: Swift and AppKit, with the same torrent engine as the Android app (libtorrent).
-It follows the Android version with the same number. What differs, and why, is in [PORTING.md](PORTING.md).
+It follows the Android version. 1.1.2 has the functions of Android 1.1.1 and a fix that only the Mac needed. What differs, and why, is in [PORTING.md](PORTING.md).
 
 - Macs with Apple Silicon, macOS 27 or newer
 - License: GPL-3.0 or later, like the rest of this repository. The licenses of the libraries are inside the app
@@ -22,7 +22,8 @@ Needed:
 The first time, `deps.sh` downloads the official sources of libtorrent 2.1.3, Boost 1.90.0 and OpenSSL 3.5.10, compares
 their SHA-256 with the ones in the script, and builds them. That takes a few minutes. Everything stays inside `deps`.
 
-The version number is `App.version` in `Sources/Engine/Basics.swift`. It is always the same as Android's.
+The version number is `App.version` in `Sources/Engine/Basics.swift`. It is Android's, unless a fix is only for the Mac. Then the Mac's
+number goes up alone, and Android's next version gets a number above both.
 
 The app is signed ad hoc, which needs no Apple account. macOS may therefore block the first start of a downloaded copy.
 The window of the disk image says how to allow it. `Resources/dmg_window.swift` draws that window, and
@@ -33,6 +34,7 @@ The window of the disk image says how to allow it. `Resources/dmg_window.swift` 
 ```bash
 ./test.sh              # all, 5 at a time, about 2 minutes
 ./test.sh stall queue  # only these
+Tests/quit.sh          # does the finished app really end? Needs build/GreenRoom.app
 ```
 
 The tests of the engine start their own trackers and peers on this Mac. They need Python 3 and never reach the internet.
