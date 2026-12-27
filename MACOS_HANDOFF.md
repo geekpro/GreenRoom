@@ -34,7 +34,7 @@ In this repository:
 
 | What | Where |
 |---|---|
-| History by version | `CHANGELOG.txt` |
+| History by version | `CHANGELOG.md` |
 | All of GreenRoom's own texts | `app/src/main/res/values/strings_greenroom.xml` |
 | Colors, Dark / Light | `app/src/main/res/values-night/colors.xml` / `app/src/main/res/values/colors.xml` |
 | Logo as a vector drawing | `app/src/main/res/drawable/ic_logo.xml` |
@@ -517,7 +517,7 @@ version numbers like 1.0.10.
 
 ## 11. Changes in 1.1.1
 
-All changes are in `CHANGELOG.txt`. In short: the new
+All changes are in `CHANGELOG.md`. In short: the new
 way of highlighting and opening files, file priorities in the menu, Low priority, "Remove torrent" in the menu, the notification without time left,
 arrows at the speeds, the trash can that disappears, a click on the open torrent closes the details, the new order of the settings, the switch for the sound,
 crosshairs and new texts in Trackers and Peers, playing while downloading with its hint, and longer messages.

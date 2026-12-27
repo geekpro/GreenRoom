@@ -85,7 +85,7 @@ warranty. You may use, study, share and change it under the terms of that licens
 - LibreTorrent: Copyright (C) 2016-2026 Yaroslav Pronin and contributors
 - Changes for GreenRoom, since December 2026: Copyright (C) 2026 James Chisholm
 
-What was changed is listed in [CHANGELOG.txt](CHANGELOG.txt), and for the Mac in [macos/PORTING.md](macos/PORTING.md). The complete history of LibreTorrent is part of this repository, and its
+What was changed is listed in [CHANGELOG.md](CHANGELOG.md), and for the Mac in [macos/PORTING.md](macos/PORTING.md). The complete history of LibreTorrent is part of this repository, and its
 original README is in [README_LibreTorrent.md](README_LibreTorrent.md).
 
 Please only download things you are allowed to share.
