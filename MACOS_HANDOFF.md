@@ -612,4 +612,15 @@ and a question before GreenRoom becomes the default app.
 and menus, dark and light, narrow window, second start, notification and a click on it, restart in the middle of downloads, update, uninstall.
 
 **Not tested:** a real PC with an Intel or AMD processor, several screens and scaling, waking up from sleep, shutting down while it downloads, a PC
-where another torrent app is the default, playing an unfinished video, a screen reader, torrents from the internet.
+where another torrent app is the default, a screen reader.
+
+**Reported by the owner during their own test** (December 27, 2026, still going on): a torrent from the internet downloads well, and an unfinished
+video opens with a double-click.
+
+## 16. For the next update
+
+Small wishes that aren't worth a release of their own. The owner wants them done when something serious needs an update anyway, in every version
+that has the same problem.
+
+- **Peers list in a wide window:** "Encrypted" / "Not encrypted" sits close to the IP address, with a big gap before the speeds. Give it a column of
+  its own, so the row spreads out evenly. Noticed on Windows with the window maximized; check the Mac too (`DetailsPane` in both). Not a bug.
