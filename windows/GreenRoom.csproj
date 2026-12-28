@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Part of Windows 11, so nothing else has to be installed -->
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <Platforms>x64;ARM64</Platforms>
+    <AssemblyName>GreenRoom</AssemblyName>
+    <RootNamespace>GreenRoom</RootNamespace>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ApplicationManifest>Sources\App\app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\GreenRoom.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <!-- The paths of the computer that builds it stay out of the app -->
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
+    <Product>GreenRoom</Product>
+    <AssemblyTitle>GreenRoom</AssemblyTitle>
+    <Company>James Chisholm</Company>
+    <Copyright>Copyright 2026-2027 James Chisholm. Based on LibreTorrent, GPLv3</Copyright>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Sources\Engine\Basics.cs')), 'Version = "([\d.]+)"').Groups[1].Value)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <WindowsMetadata Condition="'$(WindowsMetadata)' == ''">$(MSBuildProgramFiles32)\Windows Kits\10\UnionMetadata\10.0.26100.0\Windows.winmd</WindowsMetadata>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Sources\**\*.cs" />
+    <Page Include="Sources\App\Styles.xaml" />
+    <EmbeddedResource Include="Resources\GreenRoom.ico" LogicalName="GreenRoom.ico" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Runtime.WindowsRuntime" />
+    <!-- Only for notifications -->
+    <Reference Include="Windows"><HintPath>$(WindowsMetadata)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>
