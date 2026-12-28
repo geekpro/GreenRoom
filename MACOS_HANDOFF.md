@@ -611,6 +611,11 @@ and a question before GreenRoom becomes the default app.
 **Tested** (December 27, 2026, Windows 11 on ARM in a virtual machine): all 12 groups of the engine tests on ARM64 and on x64 (emulated), all pages
 and menus, dark and light, narrow window, second start, notification and a click on it, restart in the middle of downloads, update, uninstall.
 
+Create torrent, from the page to the finished download: a folder with a skipped file and a comment, and a single file, on Windows; a second copy of
+GreenRoom downloaded both, and all files were identical. The Mac (1.1.2) made a torrent of the folder the same way, and
+its checksums match the files. A second copy to download it didn't start there: it needs a bundle ID of its own, as in `Tests/quit.sh`. At the normal upload limit of
+25 kB/s even 3 MB take two minutes, so give such a test time.
+
 **Not tested:** a real PC with an Intel or AMD processor, several screens and scaling, waking up from sleep, shutting down while it downloads, a PC
 where another torrent app is the default, a screen reader.
 
