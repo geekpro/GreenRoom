@@ -27,8 +27,9 @@ This repository is public. Never add passwords, keys, account details, private p
 - Don't change, tag, push or release the Android app unless the owner asks for it.
 - `git diff ae96f20b greenroom` shows everything that differs from LibreTorrent.
 - The Mac version is in `macos/` and published (1.1.2).
-- **The Windows version is in `windows/`** (since December 27, 2026), a native app for Windows 11 on x64 and ARM64. It is built and tested in a
-  virtual machine, but **not published: the owner tests it first**. Section 15 has what was decided and learned.
+- **The Windows version is in `windows/`** (since December 27, 2026), a native app for Windows 11 on x64 and ARM64. 1.1.1 was built and
+  tested in a virtual machine and is published since December 27, 2026, in the release v1.1.1 beside the other two (tag `v1.1.1-windows`).
+  Android is the original, Mac and Windows are ports of it. Section 15 has what was decided and learned.
 
 ### Where to look
 
@@ -619,7 +620,7 @@ its checksums match the files. A second copy to download it didn't start there: 
 **Not tested:** a real PC with an Intel or AMD processor, several screens and scaling, waking up from sleep, shutting down while it downloads, a PC
 where another torrent app is the default, a screen reader.
 
-**Reported by the owner during their own test** (December 27, 2026, still going on): a torrent from the internet downloads well, and an unfinished
+**Reported by the owner during their own test** (December 27, 2026): a torrent from the internet downloads well, and an unfinished
 video opens with a double-click.
 
 ## 16. For the next update
