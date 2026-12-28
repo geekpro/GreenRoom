@@ -57,6 +57,9 @@ Root: HKLM; Subkey: "Software\Classes\GreenRoom.Magnet"; ValueType: string; Valu
 Root: HKLM; Subkey: "Software\Classes\GreenRoom.Magnet"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKLM; Subkey: "Software\Classes\GreenRoom.Magnet\DefaultIcon"; ValueType: string; ValueData: "{app}\{#Exe},0"
 Root: HKLM; Subkey: "Software\Classes\GreenRoom.Magnet\shell\open\command"; ValueType: string; ValueData: """{app}\{#Exe}"" ""%1"""
+; Without this the settings of Windows don't list magnet links at all. It names no program, and stays as it is if there is one already
+Root: HKLM; Subkey: "Software\Classes\magnet"; ValueType: string; ValueData: "URL:magnet"; Flags: createvalueifdoesntexist
+Root: HKLM; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: createvalueifdoesntexist
 Root: HKLM; Subkey: "Software\Classes\.torrent\OpenWithProgids"; ValueType: string; ValueName: "GreenRoom.Torrent"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "Software\GreenRoom"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\GreenRoom\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#Name}"
@@ -74,3 +77,11 @@ Filename: "{app}\{#Exe}"; Description: "Start {#Name}"; Flags: nowait postinstal
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""GreenRoom"" program=""{app}\{#Exe}"""; Flags: runhidden; RunOnceId: "Firewall"
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  { Another program may use magnet links by now. Then the entry is still needed }
+  if (CurUninstallStep = usPostUninstall) and not RegKeyExists(HKLM, 'Software\Classes\magnet\shell') then
+    RegDeleteKeyIncludingSubkeys(HKLM, 'Software\Classes\magnet');
+end;

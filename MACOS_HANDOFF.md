@@ -604,10 +604,12 @@ and a question before GreenRoom becomes the default app.
 - *Two programs started at the same moment got the same "random" port.* `new Random()` takes its seed from the clock in .NET Framework.
   `SessionSettings.RandomPort` takes it from a GUID.
 - Windows lets only the user change the default app. GreenRoom opens the right settings page and notices when it's done.
+- *Magnet links were missing in the default apps settings.* Windows lists a link type only if `Classes\magnet` exists. The setup creates it without a
+  program. If GreenRoom is the only torrent app, Windows then uses it by itself, and the question at the first start isn't needed.
 - The setup allows GreenRoom in the firewall, for its own program file only, and the uninstaller removes that rule.
 
 **Tested** (December 27, 2026, Windows 11 on ARM in a virtual machine): all 12 groups of the engine tests on ARM64 and on x64 (emulated), all pages
 and menus, dark and light, narrow window, second start, notification and a click on it, restart in the middle of downloads, update, uninstall.
 
-**Not tested:** a real PC with an Intel or AMD processor, several screens and scaling, waking up from sleep, shutting down while it downloads, choosing it as
-the default app, playing an unfinished video, a screen reader, torrents from the internet.
+**Not tested:** a real PC with an Intel or AMD processor, several screens and scaling, waking up from sleep, shutting down while it downloads, a PC
+where another torrent app is the default, playing an unfinished video, a screen reader, torrents from the internet.
