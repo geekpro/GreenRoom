@@ -26,7 +26,9 @@ This repository is public. Never add passwords, keys, account details, private p
   video while it downloads, and turning the tablet in Dark and Light.
 - Don't change, tag, push or release the Android app unless the owner asks for it.
 - `git diff ae96f20b greenroom` shows everything that differs from LibreTorrent.
-- Nothing has been built, tried or decided for macOS yet. A Windows 11 version was also mentioned, for later.
+- The Mac version is in `macos/` and published (1.1.2).
+- **The Windows version is in `windows/`** (since December 27, 2026), a native app for Windows 11 on x64 and ARM64. It is built and tested in a
+  virtual machine, but **not published: the owner tests it first**. Section 15 has what was decided and learned.
 
 ### Where to look
 
@@ -581,3 +583,31 @@ Expected to stay the same: sections 2, 3, 5, 7 and 8, the selection and removal 
 - Playing unfinished x265 videos.
 - The message about power saving under real conditions.
 - Anything on macOS.
+
+---
+
+## 15. Windows
+
+`windows/README.md` says how to build and test it. The code follows the Mac version file by file, so compare the two when something changes.
+
+**Decided by the owner:** version 1.1.1; one setup file `GreenRoom_VERSION_Setup.exe` for both kinds of PC, in the same releases as the others;
+published only after their own test. The rest is as on the Mac: closing the window quits, toggles instead of checkboxes, scroll bars always visible,
+and a question before GreenRoom becomes the default app.
+
+**No paid certificate:** the first start of the downloaded setup shows a blue warning ("More info", then "Run anyway"). The download text has to say so.
+
+**Learned:**
+
+- *The colors didn't change with the UI mode.* WPF freezes a brush that a style or template uses directly. `Styles.xaml` therefore uses
+  `DynamicResource`, and `Theme.Set` replaces those brushes.
+- *No notification came.* Until an app has sent its first one, `ToastNotifier.Setting` throws. That has to count as allowed.
+- *Two programs started at the same moment got the same "random" port.* `new Random()` takes its seed from the clock in .NET Framework.
+  `SessionSettings.RandomPort` takes it from a GUID.
+- Windows lets only the user change the default app. GreenRoom opens the right settings page and notices when it's done.
+- The setup allows GreenRoom in the firewall, for its own program file only, and the uninstaller removes that rule.
+
+**Tested** (December 27, 2026, Windows 11 on ARM in a virtual machine): all 12 groups of the engine tests on ARM64 and on x64 (emulated), all pages
+and menus, dark and light, narrow window, second start, notification and a click on it, restart in the middle of downloads, update, uninstall.
+
+**Not tested:** a real PC with an Intel or AMD processor, several screens and scaling, waking up from sleep, shutting down while it downloads, choosing it as
+the default app, playing an unfinished video, a screen reader, torrents from the internet.

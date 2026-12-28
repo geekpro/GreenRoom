@@ -28,9 +28,10 @@ internal sealed class Notifier
         catch (Exception e) { Log.Error($"Notifications: {e.Message}"); }
     }
 
+    /// Before the very first notification Windows doesn't know the app yet, and then the question fails
     private bool IsAllowed
     {
-        get { try { return center?.Setting == NotificationSetting.Enabled; } catch (Exception) { return false; } }
+        get { try { return center?.Setting == NotificationSetting.Enabled; } catch (Exception) { return center != null; } }
     }
 
     public void Finished(Torrent torrent)

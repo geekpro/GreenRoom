@@ -1,9 +1,10 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="clr-namespace:GreenRoom.UI">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The colors come from Theme.Set. Windows freezes a brush that a style uses directly, and then it can't change with the UI mode -->
   <!-- The scroll bar is there whenever there is more to see -->
   <Style x:Key="Knob" TargetType="Thumb">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
-      <Border Background="Transparent"><Border x:Name="b" Margin="3,2" CornerRadius="4" Background="{x:Static ui:Theme.Outline}" /></Border>
-      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{x:Static ui:Theme.SecondaryText}" /></Trigger></ControlTemplate.Triggers>
+      <Border Background="Transparent"><Border x:Name="b" Margin="3,2" CornerRadius="4" Background="{DynamicResource Theme.Outline}" /></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Theme.SecondaryText}" /></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Gap" TargetType="RepeatButton">
@@ -22,42 +23,42 @@
   </Style>
   <Style TargetType="ToolTip">
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
-      <Border Background="{x:Static ui:Theme.Bar}" BorderBrush="{x:Static ui:Theme.Outline}" BorderThickness="1" CornerRadius="6" Padding="8,4" MaxWidth="600">
+      <Border Background="{DynamicResource Theme.Bar}" BorderBrush="{DynamicResource Theme.Outline}" BorderThickness="1" CornerRadius="6" Padding="8,4" MaxWidth="600">
         <ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style></ContentPresenter.Resources></ContentPresenter>
       </Border></ControlTemplate></Setter.Value></Setter>
-    <Setter Property="Foreground" Value="{x:Static ui:Theme.Text}" /><Setter Property="FontFamily" Value="Segoe UI" /><Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" /><Setter Property="FontFamily" Value="Segoe UI" /><Setter Property="FontSize" Value="13" />
   </Style>
   <Style TargetType="ContextMenu">
-    <Setter Property="Foreground" Value="{x:Static ui:Theme.Text}" /><Setter Property="FontFamily" Value="Segoe UI" /><Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" /><Setter Property="FontFamily" Value="Segoe UI" /><Setter Property="FontSize" Value="14" />
     <Setter Property="HasDropShadow" Value="False" />
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
-      <Border Background="{x:Static ui:Theme.Bar}" BorderBrush="{x:Static ui:Theme.Outline}" BorderThickness="1" CornerRadius="8" Padding="4"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" /></Border>
+      <Border Background="{DynamicResource Theme.Bar}" BorderBrush="{DynamicResource Theme.Outline}" BorderThickness="1" CornerRadius="8" Padding="4"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" /></Border>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="8,4" Background="{x:Static ui:Theme.Outline}" /></ControlTemplate></Setter.Value></Setter>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="8,4" Background="{DynamicResource Theme.Outline}" /></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="MenuItem">
-    <Setter Property="Foreground" Value="{x:Static ui:Theme.Text}" />
+    <Setter Property="Foreground" Value="{DynamicResource Theme.Text}" />
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
       <Border x:Name="row" CornerRadius="5" Background="Transparent" MinHeight="34" SnapsToDevicePixels="True">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition Width="*" /><ColumnDefinition Width="28" /></Grid.ColumnDefinitions>
-          <Path x:Name="check" Visibility="Collapsed" Data="M0,4 L4,8 L11,0" Stroke="{x:Static ui:Theme.Primary}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Path x:Name="check" Visibility="Collapsed" Data="M0,4 L4,8 L11,0" Stroke="{DynamicResource Theme.Primary}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" />
           <ContentPresenter ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center" />
           <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" Margin="0,0,12,1" />
-          <Path x:Name="arrow" Grid.Column="2" Visibility="Collapsed" Data="M0,0 L4,4 L0,8" Stroke="{x:Static ui:Theme.Text}" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Path x:Name="arrow" Grid.Column="2" Visibility="Collapsed" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource Theme.Text}" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
           <Popup x:Name="PART_Popup" Placement="Left" HorizontalOffset="2" VerticalOffset="-5" AllowsTransparency="True" Focusable="False" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
-            <Border Background="{x:Static ui:Theme.Bar}" BorderBrush="{x:Static ui:Theme.Outline}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="130">
+            <Border Background="{DynamicResource Theme.Bar}" BorderBrush="{DynamicResource Theme.Outline}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="130">
               <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" /></Border>
           </Popup>
         </Grid>
       </Border>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="row" Property="Background" Value="{x:Static ui:Theme.Highlight}" /></Trigger>
+        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="row" Property="Background" Value="{DynamicResource Theme.Highlight}" /></Trigger>
         <Trigger Property="IsChecked" Value="True"><Setter TargetName="check" Property="Visibility" Value="Visible" /></Trigger>
         <Trigger Property="HasItems" Value="True"><Setter TargetName="arrow" Property="Visibility" Value="Visible" /></Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{x:Static ui:Theme.Disabled}" /><Setter TargetName="arrow" Property="Stroke" Value="{x:Static ui:Theme.Disabled}" /></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Theme.Disabled}" /><Setter TargetName="arrow" Property="Stroke" Value="{DynamicResource Theme.Disabled}" /></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>

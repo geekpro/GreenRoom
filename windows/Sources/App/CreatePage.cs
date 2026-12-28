@@ -30,7 +30,7 @@ internal sealed class CreatePage : ScrollingPage
         this.engine = engine;
         this.main = main;
         create = new("Create", TextButton.Look.Filled, Build);
-        pieceSize.Run = () => Pick(TorrentCreator.PieceSizes.Select(Name).ToArray(), pieceSize, pieceIndex, i => pieceIndex = i);
+        pieceSize.Run = () => Pick(TorrentCreator.PieceSizes.Select(PieceName).ToArray(), pieceSize, pieceIndex, i => pieceIndex = i);
         version.Run = () => Pick(new[] { "Hybrid", "V1 only", "V2 only" }, version, versionIndex, i => versionIndex = i);
         FrameworkElement Option(string text, Switch control) => Ui.Between(Ui.Text(text), control);
         Add(path);
@@ -46,7 +46,7 @@ internal sealed class CreatePage : ScrollingPage
         Add(Ui.Between(progress, create));
     }
 
-    private static string Name(int kib) => kib == 0 ? "Auto" : kib < 1024 ? $"{kib} KiB" : $"{kib / 1024} MiB";
+    private static string PieceName(int kib) => kib == 0 ? "Auto" : kib < 1024 ? $"{kib} KiB" : $"{kib / 1024} MiB";
 
     private static void Pick(string[] names, TextButton button, int current, Action<int> set) =>
         Menu.Open(button, false, false, names.Select((name, i) => (object)Menu.Item(name, () => { button.Text = name; set(i); }, true, i == current)).ToArray());

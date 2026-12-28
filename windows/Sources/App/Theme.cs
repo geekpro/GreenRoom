@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,14 +11,14 @@ namespace GreenRoom.UI;
 /// The colors of the Android app: light, dark. A brush changes its color with the UI mode, and everything drawn with it follows
 public static class Theme
 {
-    private static readonly List<(SolidColorBrush Brush, Color Light, Color Dark)> all = new();
+    private static readonly List<(string Name, SolidColorBrush Brush, Color Light, Color Dark)> all = new();
 
     private static Color Rgb(int v) => Color.FromRgb((byte)(v >> 16), (byte)(v >> 8), (byte)v);
 
-    private static SolidColorBrush Make(int light, int dark)
+    private static SolidColorBrush Make(int light, int dark, [CallerMemberName] string name = "")
     {
         var brush = new SolidColorBrush(Rgb(dark));
-        all.Add((brush, Rgb(light), Rgb(dark)));
+        all.Add((name, brush, Rgb(light), Rgb(dark)));
         return brush;
     }
 
@@ -53,7 +54,12 @@ public static class Theme
     public static void Set(bool dark)
     {
         IsDark = dark;
-        foreach (var (brush, light, darkColor) in all) brush.Color = dark ? darkColor : light;
+        foreach (var (name, brush, light, darkColor) in all)
+        {
+            brush.Color = dark ? darkColor : light;
+            /* For Styles.xaml */
+            Application.Current.Resources[$"Theme.{name}"] = brush.CloneCurrentValue();
+        }
     }
 
     public static readonly FontFamily Font = new("Segoe UI");

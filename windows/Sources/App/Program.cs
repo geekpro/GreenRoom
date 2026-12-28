@@ -55,6 +55,12 @@ internal sealed class MainWindow : Window
         this.app = app;
         this.only = only;
         isTest = testFolder != null;
+        if (testFolder != null)
+        {
+            Directory.CreateDirectory(testFolder);
+            Trace.Listeners.Add(new TextWriterTraceListener(Path.Combine(testFolder, "log.txt")));
+            Trace.AutoFlush = true;
+        }
         engine = new(testFolder == null ? Places.Standard : new Places(testFolder), a => Dispatcher.BeginInvoke(a), !isTest ? null : new()
         {
             ["allow_multiple_connections_per_ip"] = true, ["enable_dht"] = false, ["enable_lsd"] = false, ["enable_upnp"] = false,
